@@ -930,8 +930,13 @@ def makeunicodename(unicode, trace):
                (NAME_ALIASES_START + len(unicode.aliases)))
 
         fprint('static const unsigned int name_aliases[] = {')
-        for name, codepoint in unicode.aliases:
+        for name, codepoint, kind in unicode.aliases:
             fprint('    0x%04X,' % codepoint)
+        fprint('};')
+
+        fprint('static const char * const name_alias_kinds[] = {')
+        for name, codepoint, kind in unicode.aliases:
+            fprint(f'    "{kind}",')
         fprint('};')
 
         # In Unicode 6.0.0, the sequences contain at most 4 BMP chars,
@@ -1219,6 +1224,29 @@ def makeunicodeunihan(unicode, trace):
         fprint("#define UNIHAN_SHIFT", shift)
         Array("unihan_index1", index1).dump(fp, trace)
         Array("unihan_index2", index2).dump(fp, trace)
+
+        # Intern complete sequences, including multiple radical classifications.
+        sequences = {(): 0}
+        indices = [0] * len(unicode.chars)
+        for char, entries in unicode.radical_strokes.items():
+            indices[char] = sequences.setdefault(entries, len(sequences))
+
+        offsets = [0]
+        fprint("static const struct {")
+        fprint("    unsigned char radical;")
+        fprint("    signed char residual;")
+        fprint("    unsigned char variant;")
+        fprint("} radical_strokes[] = {")
+        for entries in sequences:
+            for radical, residual, variant in entries:
+                assert 1 <= radical <= 214 and -128 <= residual <= 127
+                assert 0 <= variant <= 3
+                fprint(f"    {{{radical}, {residual}, {variant}}},")
+            offsets.append(offsets[-1] + len(entries))
+        fprint("};")
+        Array("radical_offsets", offsets).dump(fp, trace)
+        write_property_index(fp, "radical_sequence", indices, trace)
+
 
 def merge_old_version(version, new, old):
     # Changes to exclusion file not implemented yet
@@ -1513,9 +1541,11 @@ class UnicodeData:
             # in order to take advantage of the compression and lookup
             # algorithms used for the other characters
             pua_index = NAME_ALIASES_START
-            for char, name, abbrev in UcdFile(NAME_ALIASES, version):
+            # Stable order within each code point preserves NameAliases.txt order.
+            aliases = UcdFile(NAME_ALIASES, version)
+            for char, name, kind in sorted(aliases, key=lambda row: int(row[0], 16)):
                 char = int(char, 16)
-                self.aliases.append((name, char))
+                self.aliases.append((name, char, kind))
                 # also store the name in the PUA 1
                 self.table[pua_index].name = name
                 pua_index += 1
@@ -1724,6 +1754,7 @@ class UnicodeData:
                 )
         total_strokes_g = [0] * 0x110000
         total_strokes_t = [0] * 0x110000
+        self.radical_strokes = {}
         for line in data.decode("utf-8").splitlines():
             if not line.startswith('U+'):
                 continue
@@ -1745,6 +1776,14 @@ class UnicodeData:
                 i = int(code[2:], 16)
                 total_strokes_g[i] = value_g
                 total_strokes_t[i] = value_t
+            elif tag == 'kRSUnicode' and version != '3.2.0':
+                entries = []
+                for token in value.split():
+                    radical, strokes = token.split(".")
+                    number = radical.rstrip("'")
+                    variants = len(radical) - len(number)
+                    entries.append((int(number), int(strokes), variants))
+                self.radical_strokes[int(code[2:], 16)] = tuple(entries)
             else:
                 continue
 

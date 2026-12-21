@@ -72,3 +72,30 @@ class PropertyTest(unittest.TestCase):
         self.assertIsNone(u.bidi_mirroring_glyph('A'))
         self.assertTrue(u.mirrored('∫'))
         self.assertIsNone(u.bidi_mirroring_glyph('∫'))
+
+    def test_name_aliases(self):
+        self.check_api(u.name_aliases)
+        self.assertEqual(u.name_aliases('\0'),
+                         [('NULL', 'control'), ('NUL', 'abbreviation')])
+        self.assertEqual(u.name_aliases('\u01a2'),
+                         [('LATIN CAPITAL LETTER GHA', 'correction')])
+        self.assertEqual(u.name_aliases('\U000e01ef'), [('VS256', 'abbreviation')])
+        for char in ('A', '\U000f0000', '\U0010ffff'):
+            self.assertEqual(u.name_aliases(char), [])
+        for char in ('\t', '\ufeff', '\ufe0f'):
+            for alias, kind in u.name_aliases(char):
+                self.assertEqual(u.lookup(alias), char)
+
+    def test_radical_strokes(self):
+        self.check_api(u.radical_strokes)
+        self.assertEqual(u.radical_strokes('楊'), [(75, 9)])
+        self.assertEqual(u.radical_strokes('㚇'), [(35, 6), (66, 6)])
+        self.assertEqual(u.radical_strokes('王'), [(96, -1)])
+        self.assertEqual(u.radical_strokes('A'), [])
+        self.assertEqual(u.radical_strokes('\u4336', include_variants=True),
+                         [(120, 3, 1)])
+        self.assertEqual(u.radical_strokes('\u4e80', include_variants=True),
+                         [(5, 10, 0), (213, 0, 2)])
+        self.assertEqual(u.radical_strokes('\U00031de5', include_variants=True),
+                         [(117, 6, 0), (212, 0, 3)])
+        self.assertRaises(TypeError, u.radical_strokes, '楊', True)

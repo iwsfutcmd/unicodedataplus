@@ -1934,4 +1934,73 @@ unicodedata_bidi_mirroring_glyph(PyObject *module, PyObject *arg)
 exit:
     return return_value;
 }
-/*[clinic end generated code: output=58389ed4a12baa8b input=a9049054013a1b77]*/
+
+PyDoc_STRVAR(unicodedata_name_aliases__doc__,
+"name_aliases($module, chr, /)\n"
+"--\n"
+"\n"
+"Return a list of (alias, type) pairs in Unicode file order.");
+
+#define UNICODEDATA_NAME_ALIASES_METHODDEF    \
+    {"name_aliases", (PyCFunction)unicodedata_name_aliases, METH_O, unicodedata_name_aliases__doc__},
+
+static PyObject *
+unicodedata_name_aliases_impl(PyObject *module, int chr);
+
+static PyObject *
+unicodedata_name_aliases(PyObject *module, PyObject *arg)
+{
+    PyObject *return_value = NULL;
+    int chr;
+
+    if (!PyUnicode_Check(arg)) {
+        PyErr_Format(PyExc_TypeError, "name_aliases() argument must be a unicode character, not %T", arg);
+        goto exit;
+    }
+    if (PyUnicode_GET_LENGTH(arg) != 1) {
+        PyErr_Format(PyExc_TypeError,
+            "name_aliases(): argument must be a unicode character, "
+            "not a string of length %zd",
+            PyUnicode_GET_LENGTH(arg));
+        goto exit;
+    }
+    chr = PyUnicode_READ_CHAR(arg, 0);
+    return_value = unicodedata_name_aliases_impl(module, chr);
+
+exit:
+    return return_value;
+}
+
+PyDoc_STRVAR(unicodedata_radical_strokes__doc__,
+"radical_strokes($module, chr, /, *, include_variants=False)\n"
+"--\n"
+"\n"
+"Return all Unihan (radical, residual strokes) pairs for chr.\n"
+"\n"
+"With include_variants=True, add the radical\'s apostrophe count to each pair.\n"
+"Return an empty list when there is no kRSUnicode entry.");
+
+#define UNICODEDATA_RADICAL_STROKES_METHODDEF    \
+    {"radical_strokes", (PyCFunction)(void(*)(void))unicodedata_radical_strokes, METH_VARARGS|METH_KEYWORDS, unicodedata_radical_strokes__doc__},
+
+static PyObject *
+unicodedata_radical_strokes_impl(PyObject *module, int chr,
+                                 int include_variants);
+
+static PyObject *
+unicodedata_radical_strokes(PyObject *module, PyObject *args, PyObject *kwargs)
+{
+    PyObject *return_value = NULL;
+    static char *_keywords[] = {"", "include_variants", NULL};
+    int chr;
+    int include_variants = 0;
+
+    if (!PyArg_ParseTupleAndKeywords(args, kwargs, "C|$p:radical_strokes", _keywords,
+        &chr, &include_variants))
+        goto exit;
+    return_value = unicodedata_radical_strokes_impl(module, chr, include_variants);
+
+exit:
+    return return_value;
+}
+/*[clinic end generated code: output=bdf73f666f032d53 input=a9049054013a1b77]*/
