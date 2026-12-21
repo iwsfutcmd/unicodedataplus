@@ -2925,6 +2925,94 @@ unicodedata_is_white_space_impl(PyObject *module, int chr)
     return PyBool_FromLong(get_binary_flags(chr) & UDP_WHITE_SPACE);
 }
 
+/*[clinic input]
+unicodedata.joining_type
+
+    chr: int(accept={str})
+    /
+
+Return the Unicode Joining_Type property of chr.
+[clinic start generated code]*/
+
+static PyObject *
+unicodedata_joining_type_impl(PyObject *module, int chr)
+/*[clinic end generated code: output=8ff6265a2eb1755e input=45849d707a0b84d8]*/
+{
+    return PyUnicode_FromString(joining_type_names[get_joining_type(chr)]);
+}
+
+/*[clinic input]
+unicodedata.joining_group
+
+    chr: int(accept={str})
+    /
+
+Return the Unicode Joining_Group property of chr.
+[clinic start generated code]*/
+
+static PyObject *
+unicodedata_joining_group_impl(PyObject *module, int chr)
+/*[clinic end generated code: output=d873758fdb356f9d input=c07e55f9bbbfeda2]*/
+{
+    return PyUnicode_FromString(joining_group_names[get_joining_group(chr)]);
+}
+
+/*[clinic input]
+unicodedata.bidi_paired_bracket
+
+    chr: int(accept={str})
+    /
+
+Return the Unicode paired bracket of chr, or None if absent.
+[clinic start generated code]*/
+
+static PyObject *
+unicodedata_bidi_paired_bracket_impl(PyObject *module, int chr)
+/*[clinic end generated code: output=ae5bdd30a7863a4b input=c9660ec0ac30e870]*/
+{
+    Py_UCS4 partner = get_paired_bracket(chr);
+    if (!partner) {
+        Py_RETURN_NONE;
+    }
+    return PyUnicode_FromOrdinal(partner);
+}
+
+/*[clinic input]
+unicodedata.bidi_paired_bracket_type
+
+    chr: int(accept={str})
+    /
+
+Return the bracket type of chr as Open, Close or None (a string).
+[clinic start generated code]*/
+
+static PyObject *
+unicodedata_bidi_paired_bracket_type_impl(PyObject *module, int chr)
+/*[clinic end generated code: output=cdc378e2a0f3f601 input=659b8a0cb3380dbb]*/
+{
+    return PyUnicode_FromString(bracket_type_names[get_bracket_type(chr)]);
+}
+
+/*[clinic input]
+unicodedata.bidi_mirroring_glyph
+
+    chr: int(accept={str})
+    /
+
+Return the Unicode mirroring glyph of chr, or None if absent.
+[clinic start generated code]*/
+
+static PyObject *
+unicodedata_bidi_mirroring_glyph_impl(PyObject *module, int chr)
+/*[clinic end generated code: output=777d188e72672df7 input=714916d61eb8e6fe]*/
+{
+    Py_UCS4 mirror = get_mirroring_glyph(chr);
+    if (!mirror) {
+        Py_RETURN_NONE;
+    }
+    return PyUnicode_FromOrdinal(mirror);
+}
+
 static PyMethodDef extra_methods[] = {
     UNICODEDATA_IS_DEFAULT_IGNORABLE_METHODDEF
     UNICODEDATA_IS_VARIATION_SELECTOR_METHODDEF
@@ -2935,6 +3023,11 @@ static PyMethodDef extra_methods[] = {
     UNICODEDATA_IS_BIDI_CONTROL_METHODDEF
     UNICODEDATA_IS_JOIN_CONTROL_METHODDEF
     UNICODEDATA_IS_WHITE_SPACE_METHODDEF
+    UNICODEDATA_JOINING_TYPE_METHODDEF
+    UNICODEDATA_JOINING_GROUP_METHODDEF
+    UNICODEDATA_BIDI_PAIRED_BRACKET_METHODDEF
+    UNICODEDATA_BIDI_PAIRED_BRACKET_TYPE_METHODDEF
+    UNICODEDATA_BIDI_MIRRORING_GLYPH_METHODDEF
     {NULL, NULL}
 };
 

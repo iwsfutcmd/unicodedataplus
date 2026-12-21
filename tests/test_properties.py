@@ -42,3 +42,33 @@ class PropertyTest(unittest.TestCase):
         self.assertFalse(u.is_unified_ideograph('〇'))
         self.assertFalse(u.is_white_space('\x1c'))
         self.assertFalse(u.is_noncharacter('\u0378'))
+
+    def test_joining(self):
+        self.check_api(u.joining_type, u.joining_group)
+        self.assertEqual(u.joining_type('ب'), 'Dual_Joining')
+        self.assertEqual(u.joining_group('ب'), 'Beh')
+        self.assertEqual(u.joining_type('ا'), 'Right_Joining')
+        self.assertEqual(u.joining_type('\u0301'), 'Transparent')
+        self.assertEqual(u.joining_type('\u200d'), 'Join_Causing')
+        self.assertEqual(u.joining_type('A'), 'Non_Joining')
+        self.assertEqual(u.joining_group('A'), 'No_Joining_Group')
+        self.assertEqual(u.joining_group('\U00010ee0'), 'Crown_Seen')
+        self.assertEqual(u.property_value_by_alias['joining_type']['D'], 'Dual_Joining')
+        self.assertEqual(u.property_value_by_alias['joining_group']['Hamza_On_Heh_Goal'],
+                         'Teh_Marbuta_Goal')
+
+    def test_bidi_mappings(self):
+        self.check_api(u.bidi_paired_bracket, u.bidi_paired_bracket_type,
+                       u.bidi_mirroring_glyph)
+        self.assertEqual(u.bidi_paired_bracket('('), ')')
+        self.assertEqual(u.bidi_paired_bracket('】'), '【')
+        self.assertEqual(u.bidi_paired_bracket_type('('), 'Open')
+        self.assertEqual(u.bidi_paired_bracket_type(')'), 'Close')
+        self.assertEqual(u.bidi_paired_bracket_type('≤'), 'None')
+        self.assertEqual(u.property_value_by_alias['bidi_paired_bracket_type']['n'],
+                         'None')
+        self.assertIsNone(u.bidi_paired_bracket('≤'))
+        self.assertEqual(u.bidi_mirroring_glyph('≤'), '≥')
+        self.assertIsNone(u.bidi_mirroring_glyph('A'))
+        self.assertTrue(u.mirrored('∫'))
+        self.assertIsNone(u.bidi_mirroring_glyph('∫'))

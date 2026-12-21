@@ -58,12 +58,25 @@ U+001C passes Python’s `str.isspace()` but fails `is_white_space()`.
 `is_default_ignorable()` includes reserved code points. Characters such as
 variation selectors and joiners can affect rendering even when this returns true.
 
+### Joining properties
+
+`joining_type(chr)` and `joining_group(chr)` return the long Unicode values.
+For example, `ب` has type `Dual_Joining` and group `Beh`. The defaults are
+`Non_Joining` and `No_Joining_Group`.
+
+### Bidirectional mappings
+
+`bidi_paired_bracket(chr)` and `bidi_mirroring_glyph(chr)` return a single
+character or Python `None` when there is no mapping. For example, `≤` has
+mirroring glyph `≥` and no paired bracket. `bidi_paired_bracket_type(chr)`
+returns the string `"Open"`, `"Close"` or `"None"`.
+
 ### Property value aliases
 
 The nine binary properties listed above use `True` and `False` as keys. For example,
 `property_value_by_alias["is_diacritic"]["Y"]` returns `True`.
 
-The dictionaries `property_value_aliases` and `property_value_by_alias` also cover bidirectional class, category, East Asian width, script, block, age, grapheme cluster break, word break, sentence break, line break, vertical orientation, Indic conjunct break, Indic positional category and Indic syllabic category.
+The dictionaries `property_value_aliases` and `property_value_by_alias` also cover paired bracket type, joining type, joining group, bidirectional class, category, East Asian width, script, block, age, grapheme cluster break, word break, sentence break, line break, vertical orientation, Indic conjunct break, Indic positional category and Indic syllabic category.
 
 Use the function name and its result to find the corresponding Unicode aliases.
 
