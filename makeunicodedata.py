@@ -32,8 +32,8 @@
 import dataclasses
 import os
 import sys
-import zipfile
 import re
+import zipfile
 
 from functools import partial
 from textwrap import dedent
@@ -92,6 +92,33 @@ CATEGORY_NAMES = [ "Cn", "Lu", "Ll", "Lt", "Mn", "Mc", "Me", "Nd",
 BIDIRECTIONAL_NAMES = [ "", "L", "LRE", "LRO", "R", "AL", "RLE", "RLO",
     "PDF", "EN", "ES", "ET", "AN", "CS", "NSM", "BN", "B", "S", "WS",
     "ON", "LRI", "RLI", "FSI", "PDI" ]
+
+# https://www.unicode.org/reports/tr44/#BC_Values_Table
+BIDI_LONG_NAMES = {
+    'Left_To_Right': 'L',
+    'Right_To_Left': 'R',
+    'Arabic_Letter': 'AL',
+    'European_Number': 'EN',
+    'European_Separator': 'ES',
+    'European_Terminator': 'ET',
+    'Arabic_Number': 'AN',
+    'Common_Separator': 'CS',
+    'Nonspacing_Mark': 'NSM',
+    'Boundary_Neutral': 'BN',
+    'Paragraph_Separator': 'B',
+    'Segment_Separator': 'S',
+    'White_Space': 'WS',
+    'Other_Neutral': 'ON',
+    'Left_To_Right_Embedding': 'LRE',
+    'Left_To_Right_Override': 'LRO',
+    'Right_To_Left_Embedding': 'RLE',
+    'Right_To_Left_Override': 'RLO',
+    'Pop_Directional_Format': 'PDF',
+    'Left_To_Right_Isolate': 'LRI',
+    'Right_To_Left_Isolate': 'RLI',
+    'First_Strong_Isolate': 'FSI',
+    'Pop_Directional_Isolate': 'PDI',
+}
 
 # "Other" needs to be the first entry, see the comment in makeunicodedata
 GRAPHEME_CLUSTER_NAMES = [ 'Other', 'Prepend', 'CR', 'LF', 'Control',
@@ -200,7 +227,11 @@ def makeunicodedata(unicode, trace):
                 normalizationquickcheck, graphemebreak, incb, extpict,
                 )
         else:
-            item = (0, 0, bidirectional, 0, eastasianwidth, 0, graphemebreak, 0, extpict)
+            if eastasianwidth or graphemebreak or extpict or bidirectional:
+                item = (0, 0, bidirectional, 0, eastasianwidth,
+                        0, graphemebreak, 0, extpict)
+            else:
+                continue
 
         # add entry to index and item tables
         i = cache.get(item)
@@ -1087,14 +1118,18 @@ def merge_old_version(version, new, old):
             # Characters unassigned in the new version ought to
             # be unassigned in the old one
             assert old.table[i] is None
-            # The legacy database has no bidi defaults for unassigned characters.
-            bidir_changes[i] = BIDIRECTIONAL_NAMES.index("")
+            # Without a change record the old view would fall
+            # through to the new default, so record the old value
+            if old.bidi_classes[i] != new.bidi_classes[i]:
+                bidir_changes[i] = BIDIRECTIONAL_NAMES.index(old.bidi_classes[i] or '')
             continue
         # check characters unassigned in the old version
         if old.table[i] is None:
             # category 0 is "unassigned"
             category_changes[i] = 0
             continue
+        if old.bidi_classes[i] != new.bidi_classes[i]:
+            bidir_changes[i] = BIDIRECTIONAL_NAMES.index(old.bidi_classes[i])
         # check characters that differ
         if old.table[i] != new.table[i]:
             for k, field in enumerate(dataclasses.fields(UcdRecord)):
@@ -1108,7 +1143,8 @@ def merge_old_version(version, new, old):
                     elif k == 2:
                         category_changes[i] = CATEGORY_NAMES.index(value)
                     elif k == 4:
-                        bidir_changes[i] = BIDIRECTIONAL_NAMES.index(value)
+                        # bidi_class changes handled via bidi_classes
+                        pass
                     elif k == 5:
                         # We assume that all normalization changes are in 1:1 mappings
                         assert " " not in value
@@ -1169,24 +1205,28 @@ DATA_DIR = Path("data")
 
 def open_data(template, version):
     local = DATA_DIR / Path(template % ('-'+version,)).name
-    print(local)
     if not local.exists():
-        import urllib.request
-        opener = urllib.request.build_opener()
-        opener.addheaders = [('User-Agent', 'curl/8.7.1'), ('Accept', '*/*')]
-        urllib.request.install_opener(opener)
         if version == '3.2.0':
             # irregular url structure
             url = ('https://www.unicode.org/Public/3.2-Update/'+template) % ('-'+version,)
         else:
             url = ('https://www.unicode.org/Public/%s/ucd/'+template) % (version, '')
-        os.makedirs(DATA_DIR, exist_ok=True)
-        urllib.request.urlretrieve(url, filename=local)
+        download_data(local, url)
     if local.suffix == '.txt':
         return open(local, encoding='utf-8')
     else:
         # Unihan.zip
         return open(local, 'rb')
+
+
+def download_data(local, url):
+    import shutil
+    import urllib.request
+    os.makedirs(os.path.dirname(local), exist_ok=True)
+    print(f'Downloading {url} to {local}')
+    request = urllib.request.Request(url, headers={'User-Agent': 'curl/8.7.1', 'Accept': '*/*'})
+    with urllib.request.urlopen(request) as response, open(local, 'wb') as output:
+        shutil.copyfileobj(response, output)
 
 
 def expand_range(char_range: str) -> Iterator[int]:
@@ -1314,7 +1354,7 @@ class UnicodeData:
                     for j, (rangename, _) in enumerate(derived_name_range_names):
                         if s.name.startswith("<" + rangename):
                             self.derived_name_ranges.append(
-                                [field[0], s.codepoint, j])
+                                (field[0], s.codepoint, j))
                             break
                     s.name = ""
                     field = None
@@ -1322,8 +1362,10 @@ class UnicodeData:
                     codepoint = s.codepoint
                     if s.name.endswith(codepoint):
                         prefix = s.name[:-len(codepoint)]
-                        j = self.derived_name_prefixes.setdefault(
-                            prefix, len(self.derived_name_prefixes))
+                        j = self.derived_name_prefixes.get(prefix)
+                        if j is None:
+                            j = len(self.derived_name_prefixes)
+                            self.derived_name_prefixes[prefix] = j
                         if (self.derived_name_ranges
                                 and self.derived_name_ranges[-1][2] == j
                                 and int(self.derived_name_ranges[-1][1], 16) == i - 1):
@@ -1389,6 +1431,28 @@ class UnicodeData:
                 table[i].east_asian_width = widths[i]
         self.widths = widths
 
+        # Read DerivedBidiClass.txt for bidi classes
+        # see https://www.unicode.org/reports/tr44/#Missing_Conventions
+        bidi_classes = [None] * 0x110000
+        for i in range(0, 0x110000):
+            if table[i] is not None:
+                bidi_classes[i] = table[i].bidi_class
+        if version != '3.2.0':
+            missing_re = re.compile(
+                r'# @missing: ([\dA-F]+\.\.[\dA-F]+); (\w+)'
+            )
+            with open_data(DERIVED_BIDI_CLASS, version) as f:
+                for l in f:
+                    m = missing_re.match(l)
+                    if not m:
+                        continue
+                    name = BIDI_LONG_NAMES[m[2]]
+                    for i in expand_range(m[1]):
+                        bidi_classes[i] = name
+            for char, (bidi,) in UcdFile(DERIVED_BIDI_CLASS, version).expanded():
+                bidi_classes[char] = bidi
+        self.bidi_classes = bidi_classes
+
         for char, (propname, *propinfo) in UcdFile(DERIVED_CORE_PROPERTIES, version).expanded():
             if not propinfo:
                 # binary property
@@ -1402,21 +1466,6 @@ class UnicodeData:
         self.property_value_aliases = {}
         for prop, value, *aliases in UcdFile(PROPERTY_VALUE_ALIASES, version):
             self.property_value_aliases.setdefault(prop, {})[value] = aliases
-
-        if version != '3.2.0':
-            # UAX #44 defaults apply in file order, then explicit values win.
-            bidi_names = {aliases[0]: short for short, aliases
-                          in self.property_value_aliases["bc"].items()}
-            self.bidi_classes = [None] * 0x110000
-            with open_data(DERIVED_BIDI_CLASS, version) as f:
-                for line in f:
-                    match = re.match(r'# @missing: ([0-9A-F.]+); (\w+)', line)
-                    if match:
-                        bidi = bidi_names[match[2]]
-                        for char in expand_range(match[1]):
-                            self.bidi_classes[char] = bidi
-            for char, (bidi,) in UcdFile(DERIVED_BIDI_CLASS, version).expanded():
-                self.bidi_classes[char] = bidi
 
         for char_range, value in UcdFile(LINE_BREAK, version):
             if value not in MANDATORY_LINE_BREAKS:

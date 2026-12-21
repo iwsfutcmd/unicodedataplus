@@ -2,7 +2,7 @@
 
 ## Tracking CPython
 
-Use CPython's `main` branch as the baseline for shared behavior. Review changes to [Modules/unicodedata.c](https://github.com/python/cpython/commits/main/Modules/unicodedata.c), [Tools/unicode/makeunicodedata.py](https://github.com/python/cpython/commits/main/Tools/unicode/makeunicodedata.py) and [Lib/test/test_unicodedata.py](https://github.com/python/cpython/commits/main/Lib/test/test_unicodedata.py) together. The Unicode 18 update reviewed module changes through [990bcd9](https://github.com/python/cpython/commit/990bcd9abdd1063dc90d8f182b6f85b1d8149bb8).
+Use CPython's `main` branch as the baseline for shared behavior. Review changes to [Modules/unicodedata.c](https://github.com/python/cpython/commits/main/Modules/unicodedata.c), [Tools/unicode/makeunicodedata.py](https://github.com/python/cpython/commits/main/Tools/unicode/makeunicodedata.py), [Objects/unicodectype.c](https://github.com/python/cpython/commits/main/Objects/unicodectype.c) and [Lib/test/test_unicodedata.py](https://github.com/python/cpython/commits/main/Lib/test/test_unicodedata.py) together. The Unicode 18 update used [CPython ba61370](https://github.com/python/cpython/tree/ba6137010ab7c9b65231da2ed90558d90abd2403) as its baseline.
 
 Keep upstream code intact where possible. Preserve the additional properties and Unihan numeric values, and isolate compatibility code for older Python versions and PyPy. When comparing the full database checksum with CPython, account for `kVietnameseNumeric` and `kZhuangNumeric`. The Unicode 3.2 checksum should match directly.
 
@@ -23,6 +23,8 @@ version=$(python -c 'import unicodedataplus as u; print(u.unidata_version)')
 curl -fL "https://www.unicode.org/Public/$version/ucd/UCD.zip" -o "data/UCD-$version.zip"
 UCD_ZIP="data/UCD-$version.zip" python -m unittest
 ```
+
+For the optional Unicode 3.2 normalization check, also set `UCD_3_2_NORMALIZATION` to the path of `Lib/test/NormalizationTest-3.2.0.txt` in a CPython checkout.
 
 ## Rebuilding `unicodedata.c.h`
 

@@ -11,6 +11,5 @@ int _PyUnicodePlus_IsEmojiPresentation(Py_UCS4 ch);
 int _PyUnicodePlus_IsEmojiModifier(Py_UCS4 ch);
 int _PyUnicodePlus_IsEmojiModifierBase(Py_UCS4 ch);
 int _PyUnicodePlus_IsEmojiComponent(Py_UCS4 ch);
-int _PyUnicodePlus_IsExtendedPictographic(Py_UCS4 ch);
 
 #endif

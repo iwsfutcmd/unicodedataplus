@@ -9,13 +9,12 @@
 */
 
 #include "Python.h"
+#include "unicodectype.h"
 
 #define ALPHA_MASK 0x01
 #define DECIMAL_MASK 0x02
 #define DIGIT_MASK 0x04
 #define LOWER_MASK 0x08
-#define LINEBREAK_MASK 0x10
-#define SPACE_MASK 0x20
 #define TITLE_MASK 0x40
 #define UPPER_MASK 0x80
 #define XID_START_MASK 0x100
@@ -65,8 +64,12 @@ Py_UCS4 _PyUnicodePlus_ToTitlecase(Py_UCS4 ch)
 {
     const _PyUnicodePlus_TypeRecord *ctype = gettyperecord(ch);
 
-    if (ctype->flags & EXTENDED_CASE_MASK)
+    if (ctype->flags & EXTENDED_CASE_MASK) {
+        /* No character with a longer full titlecase has a simple one. */
+        if ((ctype->title >> 24) != 1)
+            return ch;
         return _PyUnicodePlus_ExtendedCase[ctype->title & 0xFFFF];
+    }
     return ch + ctype->title;
 }
 
@@ -144,18 +147,10 @@ int _PyUnicodePlus_IsNumeric(Py_UCS4 ch)
     return (ctype->flags & NUMERIC_MASK) != 0;
 }
 
-/* Returns 1 for Unicode characters to be hex-escaped when repr()ed,
-   0 otherwise.
-   All characters except those characters defined in the Unicode character
-   database as following categories are considered printable.
-      * Cc (Other, Control)
-      * Cf (Other, Format)
-      * Cs (Other, Surrogate)
-      * Co (Other, Private Use)
-      * Cn (Other, Not Assigned)
-      * Zl Separator, Line ('\u2028', LINE SEPARATOR)
-      * Zp Separator, Paragraph ('\u2029', PARAGRAPH SEPARATOR)
-      * Zs (Separator, Space) other than ASCII space('\x20').
+/* Returns 1 for Unicode characters that repr() may use in its output,
+   and 0 for characters to be hex-escaped.
+
+   See documentation of `str.isprintable` for details.
 */
 int _PyUnicodePlus_IsPrintable(Py_UCS4 ch)
 {
@@ -191,8 +186,25 @@ Py_UCS4 _PyUnicodePlus_ToUppercase(Py_UCS4 ch)
 {
     const _PyUnicodePlus_TypeRecord *ctype = gettyperecord(ch);
 
-    if (ctype->flags & EXTENDED_CASE_MASK)
+    if (ctype->flags & EXTENDED_CASE_MASK) {
+        if ((ctype->upper >> 24) != 1) {
+            /* Only the full mapping is stored when it is longer than one
+               character (see Tools/unicode/makeunicodedata.py).  Most such
+               characters have no simple uppercase, but the Greek letters
+               with ypogegrammeni have the one with prosgegrammeni.  All of
+               them are Unicode 1.1. */
+            if (ch >= 0x1F80 && ch <= 0x1FA7 && !(ch & 8)) {
+                return ch + 8;
+            }
+            switch (ch) {
+            case 0x1FB3: return 0x1FBC;  /* ALPHA WITH YPOGEGRAMMENI */
+            case 0x1FC3: return 0x1FCC;  /* ETA WITH YPOGEGRAMMENI */
+            case 0x1FF3: return 0x1FFC;  /* OMEGA WITH YPOGEGRAMMENI */
+            }
+            return ch;
+        }
         return _PyUnicodePlus_ExtendedCase[ctype->upper & 0xFFFF];
+    }
     return ch + ctype->upper;
 }
 
@@ -203,8 +215,14 @@ Py_UCS4 _PyUnicodePlus_ToLowercase(Py_UCS4 ch)
 {
     const _PyUnicodePlus_TypeRecord *ctype = gettyperecord(ch);
 
-    if (ctype->flags & EXTENDED_CASE_MASK)
+    if (ctype->flags & EXTENDED_CASE_MASK) {
+        if ((ctype->lower >> 24) != 1) {
+            /* LATIN CAPITAL LETTER I WITH DOT ABOVE is the only character
+               with a longer full lowercase and a simple one. */
+            return ch == 0x0130 ? 0x0069 : ch;
+        }
         return _PyUnicodePlus_ExtendedCase[ctype->lower & 0xFFFF];
+    }
     return ch + ctype->lower;
 }
 
@@ -269,6 +287,29 @@ int _PyUnicodePlus_ToFoldedFull(Py_UCS4 ch, Py_UCS4 *res)
         return n;
     }
     return _PyUnicodePlus_ToLowerFull(ch, res);
+}
+
+/* The lowercase of the simple case folding of ch: the full case folding when
+   that is a single character, else ch itself, lowercased in both cases.
+   Equivalent to _PyUnicodePlus_ToLowercase() of the result of
+   _PyUnicodePlus_ToFoldedFull() of length 1, but reads the type record once
+   except for the few characters having a special single-character
+   folding. */
+Py_UCS4 _PyUnicodePlus_ToFoldedLowercase(Py_UCS4 ch)
+{
+    const _PyUnicodePlus_TypeRecord *ctype = gettyperecord(ch);
+
+    if (!(ctype->flags & EXTENDED_CASE_MASK)) {
+        return ch + ctype->lower;
+    }
+    if (((ctype->lower >> 20) & 7) == 1) {
+        /* A single-character folding.  It can be an uppercase character --
+           Cherokee letters fold to their uppercase -- so lowercase it. */
+        int index = (ctype->lower & 0xFFFF) + (ctype->lower >> 24);
+        return _PyUnicodePlus_ToLowercase(_PyUnicodePlus_ExtendedCase[index]);
+    }
+    /* No folding, or a multi-character one: the simple lowercase of ch. */
+    return _PyUnicodePlus_ExtendedCase[ctype->lower & 0xFFFF];
 }
 
 int _PyUnicodePlus_IsCased(Py_UCS4 ch)

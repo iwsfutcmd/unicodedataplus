@@ -43,4 +43,8 @@ Additionally, two dictionaries (`property_value_aliases` and `property_value_by_
 
 Package versions match Unicode releases. For example, `unicodedataplus==18.0.0` uses Unicode 18.0.0. The `numeric()` function also includes Vietnamese and Zhuang numeric values from Unihan.
 
+### Unicode 3.2 compatibility
+
+Use `ucd_3_2_0` for CPython's legacy Unicode database API. The extra methods already available on this object, such as `script()`, `block()` and `total_strokes()`, use the current package data. Its two alias dictionaries also use current data. For example, a character added after 3.2 can have a script even when `ucd_3_2_0.category()` reports it as unassigned.
+
 Forked from https://github.com/mikekap/unicodedata2
