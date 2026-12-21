@@ -57,6 +57,8 @@ DERIVEDNORMALIZATION_PROPS = "DerivedNormalizationProps%s.txt"
 LINE_BREAK = "LineBreak%s.txt"
 JOINING_TYPE = "extracted/DerivedJoiningType%s.txt"
 JOINING_GROUP = "extracted/DerivedJoiningGroup%s.txt"
+BIDI_BRACKETS = "BidiBrackets%s.txt"
+BIDI_MIRRORING = "BidiMirroring%s.txt"
 PROP_LIST = "PropList%s.txt"
 PROPERTY_VALUE_ALIASES = "PropertyValueAliases%s.txt"
 NAME_ALIASES = "NameAliases%s.txt"
@@ -461,13 +463,14 @@ def makeunicodedata(unicode, trace):
                 ('InPC', 'indic_positional_category'),
                 ('jt', 'joining_type'),
                 ('jg', 'joining_group'),
+                ('bpt', 'bidi_paired_bracket_type'),
                 ('InSC', 'indic_syllabic_category'),
                 *((tag, func) for _, tag, func in BINARY_PROPERTIES)]:
             aliases_dict = unicode.property_value_aliases[prop_shortname]
             for value_shortname, aliases in aliases_dict.items():
                 # Use the spelling returned by each Python getter as the key.
                 # Age uses version numbers, except for the value Unassigned.
-                if (prop_shortname in ('sc', 'blk', 'jt', 'GCB', 'WB', 'SB') or
+                if (prop_shortname in ('sc', 'blk', 'jt', 'bpt', 'GCB', 'WB', 'SB') or
                         (prop_shortname == 'age' and value_shortname == 'NA')):
                     key = aliases[0]
                     values = [value_shortname, *aliases[1:]]
@@ -1147,6 +1150,26 @@ def makeunicodeprop(unicode, trace):
         write_enum_property(fp, "joining_type", JOINING_TYPE, "Non_Joining",
                             trace, unicode.property_value_aliases["jt"])
         write_enum_property(fp, "joining_group", JOINING_GROUP, "No_Joining_Group", trace)
+
+        # A mirroring glyph can be defined even when there is no paired bracket.
+        brackets = [0] * len(unicode.chars)
+        type_names = unicode.property_value_aliases["bpt"]
+        keys = list(type_names)
+        types = [keys.index("n")] * len(unicode.chars)
+        for code, partner, kind in UcdFile(BIDI_BRACKETS, UNIDATA_VERSION):
+            brackets[int(code, 16)] = int(partner, 16)
+            types[int(code, 16)] = keys.index(kind)
+        fprint("static const char * const bracket_type_names[] = {")
+        for key in keys:
+            fprint(f'    "{type_names[key][0]}",')
+        fprint("};")
+        write_property_index(fp, "paired_bracket", brackets, trace)
+        write_property_index(fp, "bracket_type", types, trace)
+
+        mirrors = [0] * len(unicode.chars)
+        for code, mirror in UcdFile(BIDI_MIRRORING, UNIDATA_VERSION):
+            mirrors[int(code, 16)] = int(mirror, 16)
+        write_property_index(fp, "mirroring_glyph", mirrors, trace)
 
 
 def makeunicodeunihan(unicode, trace):
