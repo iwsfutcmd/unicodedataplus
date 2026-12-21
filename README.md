@@ -78,6 +78,17 @@ specified by `NameAliases.txt`, or an empty list when no alias exists.
 For example, `name_aliases("\0")` returns
 `[("NULL", "control"), ("NUL", "abbreviation")]`.
 
+### Radical and stroke counts
+
+`radical_strokes(chr)` returns every `(Kangxi radical number, residual strokes)`
+pair from Unihan `kRSUnicode` in source order. For example, `radical_strokes("㚇")`
+returns `[(35, 6), (66, 6)]`. Residual counts can be negative. Characters with
+no entry return an empty list.
+
+Pass `include_variants=True` to include the number of apostrophes in the Unihan
+radical notation as a third integer. For example, the entry `120'.3` becomes
+`(120, 3, 1)`. Zero indicates the traditional radical.
+
 ### Property value aliases
 
 The nine binary properties listed above use `True` and `False` as keys. For example,

@@ -10,6 +10,7 @@
  - Expose joining type and joining group with property value aliases.
  - Add bidirectional paired brackets, bracket types and mirroring glyphs.
  - Expose character name aliases and their types with `name_aliases()`.
+ - Expose all Unihan radical and residual stroke counts, with optional radical variants.
  - Add property value aliases for age, grapheme, word, sentence and line breaks, vertical orientation and the three Indic properties.
  - Fix ownership of the alias dictionaries on `ucd_3_2_0`. Its existing extension methods now read the same current tables as the module.
  - Correct historical numeric values in `ucd_3_2_0`. Keep `iter_graphemes`, `isxidstart`, `isxidcontinue`, `grapheme_cluster_break`, `indic_conjunct_break` and `extended_pictographic` on the module only.

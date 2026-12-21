@@ -3063,6 +3063,47 @@ unicodedata_name_aliases_impl(PyObject *module, int chr)
     return result;
 }
 
+/*[clinic input]
+unicodedata.radical_strokes
+
+    chr: int(accept={str})
+    /
+    *
+    include_variants: bool = False
+
+Return all Unihan (radical, residual strokes) pairs for chr.
+
+With include_variants=True, add the radical's apostrophe count to each pair.
+Return an empty list when there is no kRSUnicode entry.
+[clinic start generated code]*/
+
+static PyObject *
+unicodedata_radical_strokes_impl(PyObject *module, int chr,
+                                 int include_variants)
+/*[clinic end generated code: output=7393bfe84458f97f input=d9270d41d8fe72ac]*/
+{
+    unsigned int seq = get_radical_sequence(chr);
+    unsigned int first = radical_offsets[seq];
+    unsigned int end = radical_offsets[seq + 1];
+    PyObject *result = PyList_New(end - first);
+    if (!result) {
+        return NULL;
+    }
+    for (unsigned int i = first; i < end; i++) {
+        int radical = radical_strokes[i].radical;
+        int residual = radical_strokes[i].residual;
+        PyObject *entry = include_variants
+            ? Py_BuildValue("(iii)", radical, residual, (int)radical_strokes[i].variant)
+            : Py_BuildValue("(ii)", radical, residual);
+        if (!entry) {
+            Py_DECREF(result);
+            return NULL;
+        }
+        PyList_SET_ITEM(result, i - first, entry);
+    }
+    return result;
+}
+
 static PyMethodDef extra_methods[] = {
     UNICODEDATA_IS_DEFAULT_IGNORABLE_METHODDEF
     UNICODEDATA_IS_VARIATION_SELECTOR_METHODDEF
@@ -3079,6 +3120,7 @@ static PyMethodDef extra_methods[] = {
     UNICODEDATA_BIDI_PAIRED_BRACKET_TYPE_METHODDEF
     UNICODEDATA_BIDI_MIRRORING_GLYPH_METHODDEF
     UNICODEDATA_NAME_ALIASES_METHODDEF
+    UNICODEDATA_RADICAL_STROKES_METHODDEF
     {NULL, NULL}
 };
 

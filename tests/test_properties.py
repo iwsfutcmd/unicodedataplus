@@ -85,3 +85,17 @@ class PropertyTest(unittest.TestCase):
         for char in ('\t', '\ufeff', '\ufe0f'):
             for alias, kind in u.name_aliases(char):
                 self.assertEqual(u.lookup(alias), char)
+
+    def test_radical_strokes(self):
+        self.check_api(u.radical_strokes)
+        self.assertEqual(u.radical_strokes('楊'), [(75, 9)])
+        self.assertEqual(u.radical_strokes('㚇'), [(35, 6), (66, 6)])
+        self.assertEqual(u.radical_strokes('王'), [(96, -1)])
+        self.assertEqual(u.radical_strokes('A'), [])
+        self.assertEqual(u.radical_strokes('\u4336', include_variants=True),
+                         [(120, 3, 1)])
+        self.assertEqual(u.radical_strokes('\u4e80', include_variants=True),
+                         [(5, 10, 0), (213, 0, 2)])
+        self.assertEqual(u.radical_strokes('\U00031de5', include_variants=True),
+                         [(117, 6, 0), (212, 0, 3)])
+        self.assertRaises(TypeError, u.radical_strokes, '楊', True)
