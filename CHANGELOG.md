@@ -1,4 +1,5 @@
 ## 18.0.0
+ - Include Tày numeric values from Unihan in `numeric()`.
  - Upgrade the Unicode database, Unihan, emoji and grapheme segmentation rules to Unicode 18.0.0.
  - Generate character name ranges from the database. Support Tangut, Jurchen and Small Seal names and case-insensitive lookup for derived names and Hangul syllables.
  - Return Hangul decomposition mappings, Unicode bidirectional defaults and block names for reserved code points where applicable.

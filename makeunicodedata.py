@@ -1622,8 +1622,8 @@ class UnicodeData:
             if not line.startswith('U+'):
                 continue
             code, tag, value = line.split("\t", 3)[:3]
-            if tag in ('kAccountingNumeric', 'kPrimaryNumeric',
-                           'kOtherNumeric', 'kVietnameseNumeric', 'kZhuangNumeric'):
+            if tag in ('kAccountingNumeric', 'kPrimaryNumeric', 'kOtherNumeric',
+                       'kVietnameseNumeric', 'kZhuangNumeric', 'kTayNumeric'):
                 value = re.search(r"^\d+", value.strip().replace(',', '')).group()
                 i = int(code[2:], 16)
                 # Patch the numeric field
