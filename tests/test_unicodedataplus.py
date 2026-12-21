@@ -1338,6 +1338,27 @@ class UnicodePlusTest(unittest.TestCase):
                 if actual != value:
                     self.fail(f'{filename} U+{cp:04X}: expected {value}, got {actual}')
 
+    def test_additional_property_aliases(self):
+        for prop, char, aliases in (
+            ('age', 'A', ['V1_1']),
+            ('age', '\u0378', ['NA']),
+            ('age', '\U00018e00', ['V18_0']),
+            ('grapheme_cluster_break', '\u094d', ['EX']),
+            ('word_break', 'A', ['LE']),
+            ('sentence_break', 'A', ['UP']),
+            ('line_break', 'A', ['Alphabetic']),
+            ('line_break', '\u2026', ['Inseparable', 'Inseperable']),
+            ('vertical_orientation', 'A', ['Rotated']),
+            ('indic_conjunct_break', '\u094d', ['Linker']),
+            ('indic_positional_category', 'A', ['Not_Applicable']),
+            ('indic_syllabic_category', '\u094d', ['Virama']),
+        ):
+            with self.subTest(prop=prop, char=char):
+                value = getattr(self.db, prop)(char)
+                self.assertEqual(self.db.property_value_aliases[prop][value], aliases)
+                for alias in aliases:
+                    self.assertEqual(self.db.property_value_by_alias[prop][alias], value)
+
     def test_block_aliases(self):
         aliases = self.db.property_value_aliases['block']
         reverse = self.db.property_value_by_alias['block']
