@@ -45,15 +45,13 @@ VERSION = "3.8"
 
 # The Unicode Database
 # --------------------
-# When changing UCD version please update
-#   * Doc/library/stdtypes.rst, and
-#   * Doc/library/unicodedata.rst
-#   * Doc/reference/lexical_analysis.rst (two occurrences)
-UNIDATA_VERSION = "17.0.0"
+# Update the package version in setup.py at the same time (see BUILDING.md).
+UNIDATA_VERSION = "18.0.0"
 UNICODE_DATA = "UnicodeData%s.txt"
 COMPOSITION_EXCLUSIONS = "CompositionExclusions%s.txt"
 EASTASIAN_WIDTH = "EastAsianWidth%s.txt"
 UNIHAN = "Unihan%s.zip"
+DERIVED_BIDI_CLASS = "extracted/DerivedBidiClass%s.txt"
 DERIVED_CORE_PROPERTIES = "DerivedCoreProperties%s.txt"
 DERIVEDNORMALIZATION_PROPS = "DerivedNormalizationProps%s.txt"
 LINE_BREAK = "LineBreak%s.txt"
@@ -125,19 +123,15 @@ CASE_IGNORABLE_MASK = 0x1000
 CASED_MASK = 0x2000
 EXTENDED_CASE_MASK = 0x4000
 
-# these ranges need to match unicodedata.c:is_unified_ideograph
-cjk_ranges = [
-    ('3400', '4DBF'),    # CJK Ideograph Extension A CJK
-    ('4E00', '9FFF'),    # CJK Ideograph
-    ('20000', '2A6DF'),  # CJK Ideograph Extension B
-    ('2A700', '2B73F'),  # CJK Ideograph Extension C
-    ('2B740', '2B81D'),  # CJK Ideograph Extension D
-    ('2B820', '2CEAD'),  # CJK Ideograph Extension E
-    ('2CEB0', '2EBE0'),  # CJK Ideograph Extension F
-    ('2EBF0', '2EE5D'),  # CJK Ideograph Extension I
-    ('30000', '3134A'),  # CJK Ideograph Extension G
-    ('31350', '323AF'),  # CJK Ideograph Extension H
-    ('323B0', '33479'),  # CJK Ideograph Extension J
+# Maps the range names in UnicodeData.txt to prefixes for
+# derived names specified by rule NR2.
+# Hangul should always be at index 0, since it uses special format.
+derived_name_range_names = [
+    ("Hangul Syllable", "HANGUL SYLLABLE "),
+    ("CJK Ideograph", "CJK UNIFIED IDEOGRAPH-"),
+    ("Tangut Ideograph", "TANGUT IDEOGRAPH-"),
+    ("Jurchen Character", "JURCHEN CHARACTER-"),
+    ("Seal Character", "SMALL SEAL CHARACTER-"),
 ]
 
 
@@ -151,7 +145,7 @@ def maketables(trace=0):
 
     for version in old_versions:
         print("--- Reading", UNICODE_DATA % ("-"+version), "...")
-        old_unicode = UnicodeData(version, cjk_check=False)
+        old_unicode = UnicodeData(version)
         print(len(list(filter(None, old_unicode.table))), "characters")
         merge_old_version(version, unicode, old_unicode)
 
@@ -193,11 +187,11 @@ def makeunicodedata(unicode, trace):
         eastasianwidth = EASTASIANWIDTH_NAMES.index(unicode.widths[char] or 'N')
         graphemebreak = GRAPHEME_CLUSTER_NAMES.index(unicode.grapheme_breaks[char] or 'Other')
         extpict = unicode.ext_picts[char]
+        bidirectional = BIDIRECTIONAL_NAMES.index(unicode.bidi_classes[char])
         if record:
             # extract database properties
             category = CATEGORY_NAMES.index(record.general_category)
             combining = int(record.canonical_combining_class)
-            bidirectional = BIDIRECTIONAL_NAMES.index(record.bidi_class)
             mirrored = record.bidi_mirrored == "Y"
             normalizationquickcheck = record.quick_check
             incb = INDIC_CONJUNCT_BREAK_NAMES.index(record.incb)
@@ -205,12 +199,8 @@ def makeunicodedata(unicode, trace):
                 category, combining, bidirectional, mirrored, eastasianwidth,
                 normalizationquickcheck, graphemebreak, incb, extpict,
                 )
-        elif eastasianwidth or graphemebreak or extpict:
-            # an unassigned but reserved character, with a known
-            # east_asian_width or grapheme_break or ext_pict
-            item = (0, 0, 0, 0, eastasianwidth, 0, graphemebreak, 0, extpict)
         else:
-            continue
+            item = (0, 0, bidirectional, 0, eastasianwidth, 0, graphemebreak, 0, extpict)
 
         # add entry to index and item tables
         i = cache.get(item)
@@ -336,15 +326,21 @@ def makeunicodedata(unicode, trace):
         fprint("#define TOTAL_FIRST",total_first)
         fprint("#define TOTAL_LAST",total_last)
         fprint("struct reindex{int start;short count,index;};")
+        # The reindex tables are read only by find_nfc_index(), which scans
+        # forward while .start <= code.  The trailing sentinel's .start must
+        # exceed every codepoint (so the scan stops with a single comparison)
+        # and fit the signed int .start field.
+        nfc_sentinel = 0x7fffffff
+        assert sys.maxunicode < nfc_sentinel <= 0x7fffffff
         fprint("static struct reindex nfc_first[] = {")
         for start,end in comp_first_ranges:
             fprint("    { %d, %d, %d}," % (start,end-start,comp_first[start]))
-        fprint("    {0,0,0}")
+        fprint("    {0x%x, 0, 0}" % nfc_sentinel)
         fprint("};\n")
         fprint("static struct reindex nfc_last[] = {")
         for start,end in comp_last_ranges:
             fprint("  { %d, %d, %d}," % (start,end-start,comp_last[start]))
-        fprint("  {0,0,0}")
+        fprint("  {0x%x, 0, 0}" % nfc_sentinel)
         fprint("};\n")
 
         # FIXME: <fl> the following tables could be made static, and
@@ -519,7 +515,7 @@ def makeunicodetype(unicode, trace):
         if record:
             # extract database properties
             category = record.general_category
-            bidirectional = record.bidi_class
+            bidirectional = unicode.bidi_classes[char]
             properties = record.binary_properties
             flags = 0
             if category in ["Lm", "Lt", "Lu", "Ll", "Lo"]:
@@ -878,6 +874,25 @@ def makeunicodename(unicode, trace):
             fprint('    {%d, {%s}},' % (len(sequence), seq_str))
         fprint('};')
 
+        fprint(dedent("""
+            typedef struct {
+                Py_UCS4 first;
+                Py_UCS4 last;
+                int prefixid;
+            } derived_name_range;
+            """))
+
+        fprint('static const derived_name_range derived_name_ranges[] = {')
+        for name_range in unicode.derived_name_ranges:
+            fprint('    {0x%s, 0x%s, %d},' % tuple(name_range))
+        fprint('};')
+
+        fprint('static const char * const derived_name_prefixes[] = {')
+        for prefix in unicode.derived_name_prefixes:
+            fprint('    "%s",' % prefix)
+        fprint('};')
+
+
 def makeunicodeprop(unicode, trace):
 
     # add an additional 0 for each new property
@@ -890,11 +905,12 @@ def makeunicodeprop(unicode, trace):
 
     print("--- Preparing", FILE, "...")
 
+    block_indices = {name: i for i, name in enumerate(unicode.blocks)}
     for char in unicode.chars:
         record = unicode.table[char]
+        block = block_indices[unicode.block_by_char[char]]
         if record:
             script = unicode.scripts.index(record.script)
-            block = unicode.blocks.index(record.block)
             script_extensions = unicode.script_extensions.index(record.script_extensions)
             indic_positional = unicode.indic_positional.index(record.indic_positional)
             indic_syllabic = unicode.indic_syllabic.index(record.indic_syllabic)
@@ -904,12 +920,17 @@ def makeunicodeprop(unicode, trace):
             vertical_orientation = unicode.vertical_orientation.index(record.vertical_orientation)
             age = unicode.age.index(record.age)
             item = (script, block, script_extensions, indic_positional, indic_syllabic, word_break, sentence_break, line_break, vertical_orientation, age)
-            i = cache.get(item)
-            if i is None:
-                cache[item] = i = len(table)
-                table.append(item)
-            index[char] = i
-    
+        elif block:
+            # Blocks include reserved code points with no UnicodeData record.
+            item = (0, block, *dummy[2:])
+        else:
+            continue
+        i = cache.get(item)
+        if i is None:
+            cache[item] = i = len(table)
+            table.append(item)
+        index[char] = i
+
     print(len(table), "unique property sets")
 
     print("--- Writing", FILE, "...")
@@ -1066,6 +1087,8 @@ def merge_old_version(version, new, old):
             # Characters unassigned in the new version ought to
             # be unassigned in the old one
             assert old.table[i] is None
+            # The legacy database has no bidi defaults for unassigned characters.
+            bidir_changes[i] = BIDIRECTIONAL_NAMES.index("")
             continue
         # check characters unassigned in the old version
         if old.table[i] is None:
@@ -1263,14 +1286,18 @@ def from_row(row: List[str]) -> UcdRecord:
 class UnicodeData:
     # table: List[Optional[UcdRecord]]  # index is codepoint; None means unassigned
 
-    def __init__(self, version, cjk_check=True):
+    def __init__(self, version):
         self.changed = []
         table = [None] * 0x110000
         for s in UcdFile(UNICODE_DATA, version):
             char = int(s[0], 16)
             table[char] = from_row(s)
 
-        cjk_ranges_found = []
+        self.derived_name_ranges = []
+        self.derived_name_prefixes = {
+            prefix: i
+            for i, (_, prefix) in enumerate(derived_name_range_names)
+        }
 
         # expand first-last ranges
         field = None
@@ -1284,15 +1311,29 @@ class UnicodeData:
                     s.name = ""
                     field = dataclasses.astuple(s)[:15]
                 elif s.name[-5:] == "Last>":
-                    if s.name.startswith("<CJK Ideograph"):
-                        cjk_ranges_found.append((field[0],
-                                                 s.codepoint))
+                    for j, (rangename, _) in enumerate(derived_name_range_names):
+                        if s.name.startswith("<" + rangename):
+                            self.derived_name_ranges.append(
+                                [field[0], s.codepoint, j])
+                            break
                     s.name = ""
                     field = None
+                else:
+                    codepoint = s.codepoint
+                    if s.name.endswith(codepoint):
+                        prefix = s.name[:-len(codepoint)]
+                        j = self.derived_name_prefixes.setdefault(
+                            prefix, len(self.derived_name_prefixes))
+                        if (self.derived_name_ranges
+                                and self.derived_name_ranges[-1][2] == j
+                                and int(self.derived_name_ranges[-1][1], 16) == i - 1):
+                            self.derived_name_ranges[-1][1] = codepoint
+                        else:
+                            self.derived_name_ranges.append(
+                                [codepoint, codepoint, j])
+                        s.name = ""
             elif field:
-                table[i] = from_row(('%X' % i,) + field[1:])
-        if cjk_check and cjk_ranges != cjk_ranges_found:
-            raise ValueError("CJK ranges deviate: have %r" % cjk_ranges_found)
+                table[i] = from_row(('%04X' % i,) + field[1:])
 
         # public attributes
         self.filename = UNICODE_DATA % ''
@@ -1362,6 +1403,21 @@ class UnicodeData:
         for prop, value, *aliases in UcdFile(PROPERTY_VALUE_ALIASES, version):
             self.property_value_aliases.setdefault(prop, {})[value] = aliases
 
+        if version != '3.2.0':
+            # UAX #44 defaults apply in file order, then explicit values win.
+            bidi_names = {aliases[0]: short for short, aliases
+                          in self.property_value_aliases["bc"].items()}
+            self.bidi_classes = [None] * 0x110000
+            with open_data(DERIVED_BIDI_CLASS, version) as f:
+                for line in f:
+                    match = re.match(r'# @missing: ([0-9A-F.]+); (\w+)', line)
+                    if match:
+                        bidi = bidi_names[match[2]]
+                        for char in expand_range(match[1]):
+                            self.bidi_classes[char] = bidi
+            for char, (bidi,) in UcdFile(DERIVED_BIDI_CLASS, version).expanded():
+                self.bidi_classes[char] = bidi
+
         for char_range, value in UcdFile(LINE_BREAK, version):
             if value not in MANDATORY_LINE_BREAKS:
                 continue
@@ -1406,10 +1462,7 @@ class UnicodeData:
                 blocks[char] = block
 
             self.blocks = ["No_Block"] + sorted(set(blocks) - {"No_Block"})
-
-            for i in range(0, 0x110000):
-                if table[i] is not None:
-                    table[i].block = blocks[i]
+            self.block_by_char = blocks
 
             script_aliases = {l[0]: s for (s, l) in self.property_value_aliases["sc"].items()}
             script_extensions = [script_aliases[script] for script in scripts]

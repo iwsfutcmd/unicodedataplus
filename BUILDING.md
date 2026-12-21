@@ -2,15 +2,19 @@
 
 ## Bumping Unicode version
 
-Instructions for *only* bumping the Unicode version:
+1. Set `UNIDATA_VERSION` in `makeunicodedata.py` and the package version in `setup.py`.
+2. Check for new named ranges in `UnicodeData.txt`. Add any new naming conventions to `derived_name_range_names`. The generator reads range boundaries directly from the data.
+3. Run `python makeunicodedata.py` from the repository root. It caches the source files under `data/`. Commit the five generated `*_db.h` headers.
+4. Rebuild with `python setup.py build_ext --inplace --force` using an environment with setuptools installed.
+5. Add tests for new characters and changed properties. Verify the results against the release files before updating the checksum in `tests/test_unicodedataplus.py`.
 
-1. In `makeunicodedata.py`:
-    1. Modify `UNIDATA_VERSION` to applicable version.
-    2. Update `cjk_ranges` to match new Unicode version data.
-2. In `unicodedata.c`:
-    1. Update `is_unified_ideograph()` to match new Unicode version data.
-3. Run `makeunicodedata.py`.
-4. Add some test cases to `test_unicodedataplus.py`.
+Run `python -m unittest` for the offline suite. To include the Unicode normalization, grapheme break and character name tests, supply the matching UCD archive.
+
+```sh
+version=$(python -c 'import unicodedataplus as u; print(u.unidata_version)')
+curl -fL "https://www.unicode.org/Public/$version/ucd/UCD.zip" -o "data/UCD-$version.zip"
+UCD_ZIP="data/UCD-$version.zip" python -m unittest
+```
 
 ## Rebuilding `unicodedata.c.h`
 

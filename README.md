@@ -6,7 +6,17 @@ unicodedataplus
 
 Drop-in replacement for `unicodedata` with extensions for additional Unicode properties.
 
-Currently supported additional Unicode properties:
+The package uses [Unicode 18.0.0](https://www.unicode.org/versions/Unicode18.0.0/) independently of the Python runtime. It backports CPython’s `iter_graphemes()`, `isxidstart()`, `isxidcontinue()` and `extended_pictographic()` functions.
+
+```python
+>>> import unicodedataplus as u
+>>> [(str(s), s.start, s.end) for s in u.iter_graphemes("a\u0301b")]
+[('á', 0, 2), ('b', 2, 3)]
+>>> u.lookup("jurchen character-18e00") == chr(0x18E00)
+True
+```
+
+### Supported Unicode properties
 
 * Script: `script(chr)`
 * Script Extensions: `script_extensions(chr)`
@@ -31,6 +41,6 @@ Currently supported additional Unicode properties:
 
 Additionally, two dictionaries (`property_value_aliases` and `property_value_by_alias`) are provided for Property Value Alias lookup.
 
-The versions of this package match unicode versions, so unicodedataplus==16.0.0 is data from unicode 16.0.0.
+Package versions match Unicode releases. For example, `unicodedataplus==18.0.0` uses Unicode 18.0.0. The `numeric()` function also includes Vietnamese and Zhuang numeric values from Unihan.
 
 Forked from https://github.com/mikekap/unicodedata2

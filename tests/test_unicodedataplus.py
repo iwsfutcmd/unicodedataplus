@@ -8,10 +8,12 @@
 
 from functools import partial
 import hashlib
-from http.client import HTTPException
+import os
 import sys
-import unicodedataplus as unicodedata
 import unittest
+from zipfile import ZipFile
+
+import unicodedataplus as unicodedata
 
 def iterallchars():
     maxunicode = sys.maxunicode
@@ -25,11 +27,14 @@ class UnicodeFunctionsTest(unittest.TestCase):
 
     # Update this if the database changes. Make sure to do a full rebuild
     # (e.g. 'make distclean && make') to get the correct checksum.
-    expectedchecksum = 'bb5984673c5b4158a615fd6e2bd2e32c786ed095'
+    expectedchecksum = '368730187f922451b418fb76dd212df15d3af4f1'
 
     def test_function_checksum(self):
-        db = self.db
-        data = []
+        self.assertEqual(self.function_checksum(self.db), self.expectedchecksum)
+        self.assertEqual(self.function_checksum(self.db.ucd_3_2_0),
+                         '677542db0fed40ddbd491b95622cb649a4b7fca0')
+
+    def function_checksum(self, db):
         h = hashlib.sha1()
 
         for char in iterallchars():
@@ -47,8 +52,62 @@ class UnicodeFunctionsTest(unittest.TestCase):
                 db.name(char, ""),
             )
             h.update(data.encode("ascii"))
-        result = h.hexdigest()
-        self.assertEqual(result, self.expectedchecksum)
+        return h.hexdigest()
+
+    def test_unicode_18(self):
+        self.assertEqual(self.db.unidata_version, "18.0.0")
+        for char, script in (('\U00018e00', 'Jurchen'), ('\U0003d000', 'Seal')):
+            self.assertEqual(self.db.age(char), '18.0')
+            self.assertEqual(self.db.script(char), script)
+            self.assertEqual(self.db.block(char), script)
+            self.assertTrue(self.db.isxidstart(char))
+            self.assertTrue(self.db.isxidcontinue(char))
+            self.assertIsNone(self.db.ucd_3_2_0.name(char, None))
+        self.assertEqual(self.db.name('\U0001faeb'), 'CRACKING FACE')
+        self.assertTrue(self.db.is_emoji('\U0001faeb'))
+        self.assertTrue(self.db.extended_pictographic('\U0001faeb'))
+
+    def test_derived_names(self):
+        for char, name in (
+            ('\uac01', 'HANGUL SYLLABLE GAG'),
+            ('\u4eab', 'CJK UNIFIED IDEOGRAPH-4EAB'),
+            ('\U0002b81e', 'CJK UNIFIED IDEOGRAPH-2B81E'),
+            ('\U00018d20', 'TANGUT IDEOGRAPH-18D20'),
+            ('\U00018e00', 'JURCHEN CHARACTER-18E00'),
+            ('\U0003fc3f', 'SMALL SEAL CHARACTER-3FC3F'),
+        ):
+            self.assertEqual(self.db.name(char), name)
+            self.assertEqual(self.db.lookup(name.lower()), char)
+        for name in ('CJK UNIFIED IDEOGRAPH-2B81F', 'TANGUT IDEOGRAPH-18E00',
+                     'JURCHEN CHARACTER-018E00', 'SMALL SEAL CHARACTER-3FC40',
+                     'HANGUL SYLLABLE GAGX'):
+            self.assertRaises(KeyError, self.db.lookup, name)
+
+    def test_legacy_database(self):
+        old = self.db.ucd_3_2_0
+        self.assertEqual(old.numeric('\u09f6'), 3.0)
+        self.assertEqual(self.db.numeric('\u09f6'), 3/16)
+        self.assertEqual(old.numeric('\u5793'), 1e20)
+        self.assertIsNone(self.db.numeric('\u5793', None))
+        for method in ('isxidstart', 'isxidcontinue', 'iter_graphemes'):
+            self.assertFalse(hasattr(old, method))
+
+    def test_grapheme_segments(self):
+        # Unicode 18 GB9c permits a linker without a preceding consonant.
+        segments = list(self.db.iter_graphemes('a\u094d\u0915b'))
+        self.assertEqual(list(map(str, segments)), ['a\u094d\u0915', 'b'])
+        self.assertEqual((segments[0].start, segments[0].end), (0, 3))
+        for attr in ('start', 'end'):
+            self.assertRaises(AttributeError, setattr, segments[0], attr, 1)
+
+    def test_combining_mark_runs(self):
+        # Both sorting paths must preserve the order of equal combining classes.
+        for count in (2, 256):
+            run = '\u0300\u0301\u0327' * count
+            ordered = '\u0327' * count + '\u0300\u0301' * count
+            for form in ('NFD', 'NFKD', 'NFC', 'NFKC'):
+                self.assertEqual(self.db.normalize(form, run + 'x' + run),
+                                 ordered + 'x' + ordered)
 
     def test_name_inverse_lookup(self):
         for char in iterallchars():
@@ -193,7 +252,10 @@ class UnicodeFunctionsTest(unittest.TestCase):
         self.assertRaises(TypeError, self.db.category, 'xx')
 
     def test_bidirectional(self):
-        self.assertEqual(self.db.bidirectional('\uFFFE'), '')
+        for char, bidi in (('\ufffe', 'BN'), ('\u0590', 'R'), ('\u20cf', 'ET'),
+                           ('\u0378', 'L'), ('\u070e', 'AL')):
+            self.assertEqual(self.db.bidirectional(char), bidi)
+            self.assertEqual(self.db.ucd_3_2_0.bidirectional(char), '')
         self.assertEqual(self.db.bidirectional(' '), 'WS')
         self.assertEqual(self.db.bidirectional('A'), 'L')
         self.assertEqual(self.db.bidirectional('\U00020000'), 'L')
@@ -225,6 +287,9 @@ class UnicodeFunctionsTest(unittest.TestCase):
         self.assertRaises(TypeError, self.db.bidirectional, 'xx')
 
     def test_decomposition(self):
+        self.assertEqual(self.db.decomposition('\uac00'), '1100 1161')
+        self.assertEqual(self.db.decomposition('\uac01'), '1100 1161 11A8')
+        self.assertEqual(self.db.decomposition('\ud7a3'), '1112 1175 11C2')
         self.assertEqual(self.db.decomposition('\uFFFE'),'')
         self.assertEqual(self.db.decomposition('\u00bc'), '<fraction> 0031 2044 0034')
 
@@ -524,7 +589,7 @@ class UnicodeFunctionsTest(unittest.TestCase):
     def test_east_asian_width_unassigned(self):
         eaw = self.db.east_asian_width
         # unassigned
-        for char in '\u0530\u0ecf\u10c6\u20fc\uaaca\U000107bd\U000115f2':
+        for char in '\u0530\u0ecf\u10c6\u20fc\uaaca\U000107b1\U000115f2':
             self.assertEqual(eaw(char), 'N')
             self.assertIs(self.db.name(char, None), None)
 
@@ -561,7 +626,8 @@ class UnicodeFunctionsTest(unittest.TestCase):
         self.assertEqual(self.db.block('\U00012FE4'), 'Cypro-Minoan')
         self.assertEqual(self.db.block('\U0001D2C2'), 'Kaktovik Numerals')
         self.assertEqual(self.db.block('\U0002ED32'), 'CJK Unified Ideographs Extension I')
-        self.assertEqual(self.db.block('\u1AFF'), 'No_Block')
+        self.assertEqual(self.db.block('\u1AFF'), 'Combining Diacritical Marks Extended')
+        self.assertEqual(self.db.block('\u2FE0'), 'No_Block')
 
     def test_script_extensions(self):
         self.assertEqual(self.db.script_extensions('P'), ['Latn'])
@@ -836,36 +902,40 @@ class UnicodeMiscTest(unittest.TestCase):
                                  r"%a should not be a linebreak" % c)
 
 
-class NormalizationTest(unittest.TestCase):
-    @staticmethod
-    def check_version(testfile):
-        hdr = testfile.readline()
-        return unicodedata.unidata_version in hdr
+@unittest.skipUnless(os.environ.get("UCD_ZIP"), "set UCD_ZIP to the Unicode release archive")
+class ConformanceTest(unittest.TestCase):
+    def data_lines(self, filename):
+        with ZipFile(os.environ["UCD_ZIP"]) as archive:
+            lines = archive.read(filename).decode('utf-8').splitlines()
+        self.assertIn('-' + unicodedata.unidata_version + '.txt', lines[0])
+        for line in lines:
+            data = line.partition('#')[0].strip()
+            if data:
+                yield data
 
     @staticmethod
     def unistr(data):
-        data = [int(x, 16) for x in data.split(" ")]
-        return "".join([chr(x) for x in data])
+        return ''.join(chr(int(x, 16)) for x in data.split())
 
-    # @requires_resource('network')
-    # def test_normalization(self):
-        # TESTDATAFILE = "NormalizationTest.txt"
-        # TESTDATAURL = f"http://www.pythontest.net/unicode/{unicodedata.unidata_version}/{TESTDATAFILE}"
-# 
-        # # Hit the exception early
-        # try:
-            # testdata = open_urlresource(TESTDATAURL, encoding="utf-8",
-                                        # check=self.check_version)
-        # except PermissionError:
-            # self.skipTest(f"Permission error when downloading {TESTDATAURL} "
-                          # f"into the test data directory")
-        # except (OSError, HTTPException):
-            # self.fail(f"Could not retrieve {TESTDATAURL}")
-# 
-        # with testdata:
-            # self.run_normalization_tests(testdata)
+    def test_derived_names(self):
+        for line in self.data_lines('extracted/DerivedName.txt'):
+            codes, pattern = map(str.strip, line.split(';'))
+            bounds = codes.split('..')
+            for code in range(int(bounds[0], 16), int(bounds[-1], 16) + 1):
+                name = pattern.replace('*', f'{code:04X}')
+                self.assertEqual(unicodedata.name(chr(code)), name)
+                self.assertEqual(unicodedata.lookup(name.lower()), chr(code))
 
-    def run_normalization_tests(self, testdata, ucd):
+    def test_grapheme_break(self):
+        for line in self.data_lines('auxiliary/GraphemeBreakTest.txt'):
+            clusters = [self.unistr(part.replace('×', ' '))
+                        for part in line.split('÷') if part.strip()]
+            actual = unicodedata.iter_graphemes(''.join(clusters))
+            self.assertEqual(list(map(str, actual)), clusters, line)
+
+    def test_normalization(self):
+        testdata = self.data_lines('NormalizationTest.txt')
+        ucd = unicodedata
         part = None
         part1_data = set()
 
@@ -876,15 +946,10 @@ class NormalizationTest(unittest.TestCase):
         is_normalized = ucd.is_normalized
 
         for line in testdata:
-            if '#' in line:
-                line = line.split('#')[0]
-            line = line.strip()
-            if not line:
-                continue
             if line.startswith("@Part"):
                 part = line.split()[0]
                 continue
-            c1,c2,c3,c4,c5 = [self.unistr(x) for x in line.split(';')[:-1]]
+            c1, c2, c3, c4, c5 = map(self.unistr, line.split(';')[:5])
 
             # Perform tests
             self.assertTrue(c2 ==  NFC(c1) ==  NFC(c2) ==  NFC(c3), line)
@@ -917,6 +982,8 @@ class NormalizationTest(unittest.TestCase):
                 continue
             self.assertTrue(X == NFC(X) == NFD(X) == NFKC(X) == NFKD(X), ord(X))
 
+
+class NormalizationTest(unittest.TestCase):
     def test_edge_cases(self):
         self.assertRaises(TypeError, unicodedata.normalize)
         self.assertRaises(ValueError, unicodedata.normalize, 'unknown', 'xx')

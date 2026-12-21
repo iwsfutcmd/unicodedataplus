@@ -20,7 +20,7 @@ main_module = Extension(
 
 setup(
     name="unicodedataplus",
-    version="17.0.0",
+    version="18.0.0",
     description="Unicodedata with extensions for additional properties.",
     ext_modules=[main_module],
     author="Ben Joeng (Yang)",
