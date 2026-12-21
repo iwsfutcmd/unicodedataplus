@@ -56,3 +56,19 @@ class PropertyTest(unittest.TestCase):
         self.assertEqual(u.property_value_by_alias['joining_type']['D'], 'Dual_Joining')
         self.assertEqual(u.property_value_by_alias['joining_group']['Hamza_On_Heh_Goal'],
                          'Teh_Marbuta_Goal')
+
+    def test_bidi_mappings(self):
+        self.check_api(u.bidi_paired_bracket, u.bidi_paired_bracket_type,
+                       u.bidi_mirroring_glyph)
+        self.assertEqual(u.bidi_paired_bracket('('), ')')
+        self.assertEqual(u.bidi_paired_bracket('】'), '【')
+        self.assertEqual(u.bidi_paired_bracket_type('('), 'Open')
+        self.assertEqual(u.bidi_paired_bracket_type(')'), 'Close')
+        self.assertEqual(u.bidi_paired_bracket_type('≤'), 'None')
+        self.assertEqual(u.property_value_by_alias['bidi_paired_bracket_type']['n'],
+                         'None')
+        self.assertIsNone(u.bidi_paired_bracket('≤'))
+        self.assertEqual(u.bidi_mirroring_glyph('≤'), '≥')
+        self.assertIsNone(u.bidi_mirroring_glyph('A'))
+        self.assertTrue(u.mirrored('∫'))
+        self.assertIsNone(u.bidi_mirroring_glyph('∫'))
