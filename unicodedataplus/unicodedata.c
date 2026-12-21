@@ -2678,6 +2678,16 @@ unicodedata_UCD_is_extended_pictographic_impl(PyObject *self, int chr)
     return unicodedata_extended_pictographic_impl(self, chr);
 }
 
+/* The keys match the Python return types of the property functions. */
+static PyObject *
+property_value_key(const _PyUnicodePlus_PropertyValueAlias *record)
+{
+    if (strncmp(record->prop_ourname, "is_", 3) == 0) {
+        return PyBool_FromLong(strcmp(record->value_shortname, "Y") == 0);
+    }
+    return PyUnicode_FromString(record->value_shortname);
+}
+
 static PyObject *
 unicodedata_build_propval_aliases(void)
 {
@@ -2706,7 +2716,13 @@ unicodedata_build_propval_aliases(void)
             current_list = PyList_New(0);
             if (!current_list)
                 goto err;
-            int rc = PyDict_SetItemString(current_dict, current_value, current_list);
+            PyObject *key = property_value_key(record);
+            if (!key) {
+                Py_DECREF(current_list);
+                goto err;
+            }
+            int rc = PyDict_SetItem(current_dict, key, current_list);
+            Py_DECREF(key);
             Py_DECREF(current_list);
             if (rc < 0)
                 goto err;
@@ -2749,7 +2765,7 @@ unicodedata_build_propval_by_alias(void)
                 goto err;
         }
 
-        PyObject *shortname = PyUnicode_FromString(record->value_shortname);
+        PyObject *shortname = property_value_key(record);
         if (!shortname)
             goto err;
         int rc = PyDict_SetItemString(current_dict, record->value_alias, shortname);
@@ -2763,6 +2779,164 @@ unicodedata_build_propval_by_alias(void)
     Py_XDECREF(result);
     return NULL;
 }
+
+/* Package-specific module functions are never exposed on the legacy UCD. */
+/*[clinic input]
+unicodedata.is_default_ignorable
+
+    chr: int(accept={str})
+    /
+
+Return True if chr has the Default_Ignorable_Code_Point property.
+[clinic start generated code]*/
+
+static PyObject *
+unicodedata_is_default_ignorable_impl(PyObject *module, int chr)
+/*[clinic end generated code: output=4ddf935569993bac input=34a0533b380c169e]*/
+{
+    return PyBool_FromLong(get_binary_flags(chr) & UDP_DEFAULT_IGNORABLE_CODE_POINT);
+}
+
+/*[clinic input]
+unicodedata.is_variation_selector
+
+    chr: int(accept={str})
+    /
+
+Return True if chr has the Variation_Selector property.
+[clinic start generated code]*/
+
+static PyObject *
+unicodedata_is_variation_selector_impl(PyObject *module, int chr)
+/*[clinic end generated code: output=c00f09542023640f input=1017d9ec0a65b748]*/
+{
+    return PyBool_FromLong(get_binary_flags(chr) & UDP_VARIATION_SELECTOR);
+}
+
+/*[clinic input]
+unicodedata.is_diacritic
+
+    chr: int(accept={str})
+    /
+
+Return True if chr has the Diacritic property.
+[clinic start generated code]*/
+
+static PyObject *
+unicodedata_is_diacritic_impl(PyObject *module, int chr)
+/*[clinic end generated code: output=e28e9ad7b7c95360 input=83024dce435bb95d]*/
+{
+    return PyBool_FromLong(get_binary_flags(chr) & UDP_DIACRITIC);
+}
+
+/*[clinic input]
+unicodedata.is_ideographic
+
+    chr: int(accept={str})
+    /
+
+Return True if chr has the Ideographic property.
+[clinic start generated code]*/
+
+static PyObject *
+unicodedata_is_ideographic_impl(PyObject *module, int chr)
+/*[clinic end generated code: output=8341145ce41712e6 input=6d3be9ccfee1f19d]*/
+{
+    return PyBool_FromLong(get_binary_flags(chr) & UDP_IDEOGRAPHIC);
+}
+
+/*[clinic input]
+unicodedata.is_unified_ideograph
+
+    chr: int(accept={str})
+    /
+
+Return True if chr has the Unified_Ideograph property.
+[clinic start generated code]*/
+
+static PyObject *
+unicodedata_is_unified_ideograph_impl(PyObject *module, int chr)
+/*[clinic end generated code: output=1eef7144f9a16b5a input=6fdb21b78ad54ea7]*/
+{
+    return PyBool_FromLong(get_binary_flags(chr) & UDP_UNIFIED_IDEOGRAPH);
+}
+
+/*[clinic input]
+unicodedata.is_noncharacter
+
+    chr: int(accept={str})
+    /
+
+Return True if chr has the Noncharacter_Code_Point property.
+[clinic start generated code]*/
+
+static PyObject *
+unicodedata_is_noncharacter_impl(PyObject *module, int chr)
+/*[clinic end generated code: output=fa24202a28bc848f input=f53ff57f34fcdb11]*/
+{
+    return PyBool_FromLong(get_binary_flags(chr) & UDP_NONCHARACTER_CODE_POINT);
+}
+
+/*[clinic input]
+unicodedata.is_bidi_control
+
+    chr: int(accept={str})
+    /
+
+Return True if chr has the Bidi_Control property.
+[clinic start generated code]*/
+
+static PyObject *
+unicodedata_is_bidi_control_impl(PyObject *module, int chr)
+/*[clinic end generated code: output=cc26db55b82f1a34 input=e11c289e575368b5]*/
+{
+    return PyBool_FromLong(get_binary_flags(chr) & UDP_BIDI_CONTROL);
+}
+
+/*[clinic input]
+unicodedata.is_join_control
+
+    chr: int(accept={str})
+    /
+
+Return True if chr has the Join_Control property.
+[clinic start generated code]*/
+
+static PyObject *
+unicodedata_is_join_control_impl(PyObject *module, int chr)
+/*[clinic end generated code: output=c0c541610c1e3743 input=842d8b403d930bdc]*/
+{
+    return PyBool_FromLong(get_binary_flags(chr) & UDP_JOIN_CONTROL);
+}
+
+/*[clinic input]
+unicodedata.is_white_space
+
+    chr: int(accept={str})
+    /
+
+Return True if chr has the White_Space property.
+[clinic start generated code]*/
+
+static PyObject *
+unicodedata_is_white_space_impl(PyObject *module, int chr)
+/*[clinic end generated code: output=3a375146472bfcbb input=b1b113127e9baeb3]*/
+{
+    return PyBool_FromLong(get_binary_flags(chr) & UDP_WHITE_SPACE);
+}
+
+static PyMethodDef extra_methods[] = {
+    UNICODEDATA_IS_DEFAULT_IGNORABLE_METHODDEF
+    UNICODEDATA_IS_VARIATION_SELECTOR_METHODDEF
+    UNICODEDATA_IS_DIACRITIC_METHODDEF
+    UNICODEDATA_IS_IDEOGRAPHIC_METHODDEF
+    UNICODEDATA_IS_UNIFIED_IDEOGRAPH_METHODDEF
+    UNICODEDATA_IS_NONCHARACTER_METHODDEF
+    UNICODEDATA_IS_BIDI_CONTROL_METHODDEF
+    UNICODEDATA_IS_JOIN_CONTROL_METHODDEF
+    UNICODEDATA_IS_WHITE_SPACE_METHODDEF
+    {NULL, NULL}
+};
 
 /* XXX Add doc strings. */
 
@@ -2904,7 +3078,10 @@ unicodedata_free(void *module)
 
 static int
 unicodedata_exec(PyObject *module)
-{    
+{
+    if (PyModule_AddFunctions(module, extra_methods) < 0) {
+        return -1;
+    }
     unicodedatastate *state = get_unicodedata_state(module);
 
     PyObject *SegmentType = PyType_FromModuleAndSpec(module, &Segment_spec, NULL);

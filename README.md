@@ -39,8 +39,31 @@ True
 * Emoji Component: `is_emoji_component(chr)`
 * Extended Pictographic: `is_extended_pictographic(chr)`
 
-Additionally, two dictionaries (`property_value_aliases` and `property_value_by_alias`) are provided for Property Value Alias lookup.
-The dictionaries cover bidirectional class, category, East Asian width, script, block, age, grapheme cluster break, word break, sentence break, line break, vertical orientation, Indic conjunct break, Indic positional category and Indic syllabic category.
+### Binary properties
+
+These predicates take one character and return a boolean.
+
+* `is_default_ignorable(chr)` tests `Default_Ignorable_Code_Point`.
+* `is_variation_selector(chr)` tests `Variation_Selector`.
+* `is_diacritic(chr)` tests `Diacritic`.
+* `is_ideographic(chr)` tests `Ideographic`.
+* `is_unified_ideograph(chr)` tests `Unified_Ideograph`.
+* `is_noncharacter(chr)` tests `Noncharacter_Code_Point`.
+* `is_bidi_control(chr)` tests `Bidi_Control`.
+* `is_join_control(chr)` tests `Join_Control`.
+* `is_white_space(chr)` tests `White_Space`.
+
+`is_white_space()` uses the Unicode White_Space property. For example,
+U+001C passes Python’s `str.isspace()` but fails `is_white_space()`.
+`is_default_ignorable()` includes reserved code points. Characters such as
+variation selectors and joiners can affect rendering even when this returns true.
+
+### Property value aliases
+
+The nine binary properties listed above use `True` and `False` as keys. For example,
+`property_value_by_alias["is_diacritic"]["Y"]` returns `True`.
+
+The dictionaries `property_value_aliases` and `property_value_by_alias` also cover bidirectional class, category, East Asian width, script, block, age, grapheme cluster break, word break, sentence break, line break, vertical orientation, Indic conjunct break, Indic positional category and Indic syllabic category.
 
 Use the function name and its result to find the corresponding Unicode aliases.
 

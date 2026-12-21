@@ -55,6 +55,7 @@ DERIVED_BIDI_CLASS = "extracted/DerivedBidiClass%s.txt"
 DERIVED_CORE_PROPERTIES = "DerivedCoreProperties%s.txt"
 DERIVEDNORMALIZATION_PROPS = "DerivedNormalizationProps%s.txt"
 LINE_BREAK = "LineBreak%s.txt"
+PROP_LIST = "PropList%s.txt"
 PROPERTY_VALUE_ALIASES = "PropertyValueAliases%s.txt"
 NAME_ALIASES = "NameAliases%s.txt"
 NAMED_SEQUENCES = "NamedSequences%s.txt"
@@ -149,6 +150,19 @@ NUMERIC_MASK = 0x800
 CASE_IGNORABLE_MASK = 0x1000
 CASED_MASK = 0x2000
 EXTENDED_CASE_MASK = 0x4000
+
+# Property name, property alias and Python predicate.
+BINARY_PROPERTIES = [
+    ('Default_Ignorable_Code_Point', 'DI', 'is_default_ignorable'),
+    ('Variation_Selector', 'VS', 'is_variation_selector'),
+    ('Diacritic', 'Dia', 'is_diacritic'),
+    ('Ideographic', 'Ideo', 'is_ideographic'),
+    ('Unified_Ideograph', 'UIdeo', 'is_unified_ideograph'),
+    ('Noncharacter_Code_Point', 'NChar', 'is_noncharacter'),
+    ('Bidi_Control', 'Bidi_C', 'is_bidi_control'),
+    ('Join_Control', 'Join_C', 'is_join_control'),
+    ('White_Space', 'WSpace', 'is_white_space'),
+]
 
 # Maps the range names in UnicodeData.txt to prefixes for
 # derived names specified by rule NR2.
@@ -443,7 +457,8 @@ def makeunicodedata(unicode, trace):
                 ('vo', 'vertical_orientation'),
                 ('InCB', 'indic_conjunct_break'),
                 ('InPC', 'indic_positional_category'),
-                ('InSC', 'indic_syllabic_category')]:
+                ('InSC', 'indic_syllabic_category'),
+                *((tag, func) for _, tag, func in BINARY_PROPERTIES)]:
             aliases_dict = unicode.property_value_aliases[prop_shortname]
             for value_shortname, aliases in aliases_dict.items():
                 # Use the spelling returned by each Python getter as the key.
@@ -455,6 +470,11 @@ def makeunicodedata(unicode, trace):
                 else:
                     key = value_shortname
                     values = aliases
+
+                if prop_ourname.startswith('is_'):
+                    # Boolean keys also accept the short Unicode aliases Y/N
+                    # in the reverse dictionary.
+                    values = [value_shortname, *aliases]
 
                 keys = [key]
                 if prop_shortname == 'blk':
@@ -948,6 +968,20 @@ def makeunicodename(unicode, trace):
         fprint('};')
 
 
+def write_property_index(fp, name, values, trace):
+    """Emit a two-level lookup for a property defined over all code points."""
+    first, second, shift = splitbins(values, trace)
+    Array(name + "_index1", first).dump(fp, trace)
+    Array(name + "_index2", second).dump(fp, trace)
+    print(f"""static unsigned int
+get_{name}(Py_UCS4 ch)
+{{
+    unsigned int block = {name}_index1[ch >> {shift}];
+    return {name}_index2[(block << {shift}) + (ch & {(1 << shift) - 1})];
+}}
+""", file=fp)
+
+
 def makeunicodeprop(unicode, trace):
 
     # add an additional 0 for each new property
@@ -1077,6 +1111,20 @@ def makeunicodeprop(unicode, trace):
         fprint("#define PROP_SHIFT", shift)
         Array("prop_index1", index1).dump(fp, trace)
         Array("prop_index2", index2).dump(fp, trace)
+
+        # Preserve binary properties even for reserved code points.
+        flags = [0] * len(unicode.chars)
+        bits = {}
+        for i, (prop, _, _) in enumerate(BINARY_PROPERTIES):
+            bits[prop] = 1 << i
+            fprint(f"#define UDP_{prop.upper()} {1 << i}")
+        for filename in (PROP_LIST, DERIVED_CORE_PROPERTIES):
+            for span, prop, *_ in UcdFile(filename, UNIDATA_VERSION):
+                if prop in bits:
+                    for char in expand_range(span):
+                        flags[char] |= bits[prop]
+        write_property_index(fp, "binary_flags", flags, trace)
+
 
 def makeunicodeunihan(unicode, trace):
 

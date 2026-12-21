@@ -6,6 +6,7 @@
  - Backport CPython’s faster normalization for long runs of combining marks and fixes to memory handling in normalization and the Unicode name C API.
  - Build wheels for current CPython and PyPy releases and prevent direct construction of internal types on PyPy.
  - Make grapheme segment bounds read-only and fix garbage collection of grapheme iterators and segments.
+ - Add nine binary Unicode properties including default ignorables, ideographs, controls and whitespace.
  - Add property value aliases for age, grapheme, word, sentence and line breaks, vertical orientation and the three Indic properties.
  - Fix ownership of the alias dictionaries on `ucd_3_2_0`. Its existing extension methods now read the same current tables as the module.
  - Correct historical numeric values in `ucd_3_2_0`. Keep `iter_graphemes`, `isxidstart`, `isxidcontinue`, `grapheme_cluster_break`, `indic_conjunct_break` and `extended_pictographic` on the module only.
