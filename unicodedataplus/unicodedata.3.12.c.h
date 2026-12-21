@@ -1799,4 +1799,37 @@ unicodedata_bidi_mirroring_glyph(PyObject *module, PyObject *arg)
 exit:
     return return_value;
 }
-/*[clinic end generated code: output=aea5709cd4f14deb input=a9049054013a1b77]*/
+
+PyDoc_STRVAR(unicodedata_name_aliases__doc__,
+"name_aliases($module, chr, /)\n"
+"--\n"
+"\n"
+"Return a list of (alias, type) pairs in Unicode file order.");
+
+#define UNICODEDATA_NAME_ALIASES_METHODDEF    \
+    {"name_aliases", (PyCFunction)unicodedata_name_aliases, METH_O, unicodedata_name_aliases__doc__},
+
+static PyObject *
+unicodedata_name_aliases_impl(PyObject *module, int chr);
+
+static PyObject *
+unicodedata_name_aliases(PyObject *module, PyObject *arg)
+{
+    PyObject *return_value = NULL;
+    int chr;
+
+    if (!PyUnicode_Check(arg)) {
+        PyErr_Format(PyExc_TypeError, "name_aliases() argument must be a unicode character, not %.50s", arg == Py_None ? "None" : Py_TYPE(arg)->tp_name);
+        goto exit;
+    }
+    if (PyUnicode_GET_LENGTH(arg) != 1) {
+        PyErr_Format(PyExc_TypeError, "name_aliases() argument must be a unicode character, not %.50s", arg == Py_None ? "None" : Py_TYPE(arg)->tp_name);
+        goto exit;
+    }
+    chr = PyUnicode_READ_CHAR(arg, 0);
+    return_value = unicodedata_name_aliases_impl(module, chr);
+
+exit:
+    return return_value;
+}
+/*[clinic end generated code: output=5199f513c5a549b3 input=a9049054013a1b77]*/

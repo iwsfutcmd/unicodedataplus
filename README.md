@@ -71,6 +71,13 @@ character or Python `None` when there is no mapping. For example, `≤` has
 mirroring glyph `≥` and no paired bracket. `bidi_paired_bracket_type(chr)`
 returns the string `"Open"`, `"Close"` or `"None"`.
 
+### Character name aliases
+
+`name_aliases(chr)` returns a list of `(alias, type)` pairs in the order
+specified by `NameAliases.txt`, or an empty list when no alias exists.
+For example, `name_aliases("\0")` returns
+`[("NULL", "control"), ("NUL", "abbreviation")]`.
+
 ### Property value aliases
 
 The nine binary properties listed above use `True` and `False` as keys. For example,

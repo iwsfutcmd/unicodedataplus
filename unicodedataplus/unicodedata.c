@@ -3013,6 +3013,56 @@ unicodedata_bidi_mirroring_glyph_impl(PyObject *module, int chr)
     return PyUnicode_FromOrdinal(mirror);
 }
 
+/*[clinic input]
+unicodedata.name_aliases
+
+    chr: int(accept={str})
+    /
+
+Return a list of (alias, type) pairs in Unicode file order.
+[clinic start generated code]*/
+
+static PyObject *
+unicodedata_name_aliases_impl(PyObject *module, int chr)
+/*[clinic end generated code: output=5289ae41269d8f20 input=c476a1bbe3670b25]*/
+{
+    /* Locate the first alias and reuse the compressed names used by lookup(). */
+    size_t lo = 0, hi = Py_ARRAY_LENGTH(name_aliases);
+    while (lo < hi) {
+        size_t mid = lo + (hi - lo) / 2;
+        if (name_aliases[mid] < (Py_UCS4)chr) {
+            lo = mid + 1;
+        }
+        else {
+            hi = mid;
+        }
+    }
+
+    size_t end = lo;
+    while (end < Py_ARRAY_LENGTH(name_aliases) && name_aliases[end] == (Py_UCS4)chr) {
+        end++;
+    }
+    PyObject *result = PyList_New((Py_ssize_t)(end - lo));
+    if (!result) {
+        return NULL;
+    }
+    for (size_t i = lo; i < end; i++) {
+        char name[NAME_MAXLEN + 1];
+        if (!_getucname(NULL, aliases_start + (Py_UCS4)i, name, NAME_MAXLEN, 1)) {
+            Py_DECREF(result);
+            PyErr_SetString(PyExc_SystemError, "missing Unicode alias name");
+            return NULL;
+        }
+        PyObject *pair = Py_BuildValue("(ss)", name, name_alias_kinds[i]);
+        if (!pair) {
+            Py_DECREF(result);
+            return NULL;
+        }
+        PyList_SET_ITEM(result, (Py_ssize_t)(i - lo), pair);
+    }
+    return result;
+}
+
 static PyMethodDef extra_methods[] = {
     UNICODEDATA_IS_DEFAULT_IGNORABLE_METHODDEF
     UNICODEDATA_IS_VARIATION_SELECTOR_METHODDEF
@@ -3028,6 +3078,7 @@ static PyMethodDef extra_methods[] = {
     UNICODEDATA_BIDI_PAIRED_BRACKET_METHODDEF
     UNICODEDATA_BIDI_PAIRED_BRACKET_TYPE_METHODDEF
     UNICODEDATA_BIDI_MIRRORING_GLYPH_METHODDEF
+    UNICODEDATA_NAME_ALIASES_METHODDEF
     {NULL, NULL}
 };
 

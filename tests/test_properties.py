@@ -72,3 +72,16 @@ class PropertyTest(unittest.TestCase):
         self.assertIsNone(u.bidi_mirroring_glyph('A'))
         self.assertTrue(u.mirrored('∫'))
         self.assertIsNone(u.bidi_mirroring_glyph('∫'))
+
+    def test_name_aliases(self):
+        self.check_api(u.name_aliases)
+        self.assertEqual(u.name_aliases('\0'),
+                         [('NULL', 'control'), ('NUL', 'abbreviation')])
+        self.assertEqual(u.name_aliases('\u01a2'),
+                         [('LATIN CAPITAL LETTER GHA', 'correction')])
+        self.assertEqual(u.name_aliases('\U000e01ef'), [('VS256', 'abbreviation')])
+        for char in ('A', '\U000f0000', '\U0010ffff'):
+            self.assertEqual(u.name_aliases(char), [])
+        for char in ('\t', '\ufeff', '\ufe0f'):
+            for alias, kind in u.name_aliases(char):
+                self.assertEqual(u.lookup(alias), char)

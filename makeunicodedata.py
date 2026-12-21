@@ -930,8 +930,13 @@ def makeunicodename(unicode, trace):
                (NAME_ALIASES_START + len(unicode.aliases)))
 
         fprint('static const unsigned int name_aliases[] = {')
-        for name, codepoint in unicode.aliases:
+        for name, codepoint, kind in unicode.aliases:
             fprint('    0x%04X,' % codepoint)
+        fprint('};')
+
+        fprint('static const char * const name_alias_kinds[] = {')
+        for name, codepoint, kind in unicode.aliases:
+            fprint(f'    "{kind}",')
         fprint('};')
 
         # In Unicode 6.0.0, the sequences contain at most 4 BMP chars,
@@ -1513,9 +1518,11 @@ class UnicodeData:
             # in order to take advantage of the compression and lookup
             # algorithms used for the other characters
             pua_index = NAME_ALIASES_START
-            for char, name, abbrev in UcdFile(NAME_ALIASES, version):
+            # Stable order within each code point preserves NameAliases.txt order.
+            aliases = UcdFile(NAME_ALIASES, version)
+            for char, name, kind in sorted(aliases, key=lambda row: int(row[0], 16)):
                 char = int(char, 16)
-                self.aliases.append((name, char))
+                self.aliases.append((name, char, kind))
                 # also store the name in the PUA 1
                 self.table[pua_index].name = name
                 pua_index += 1
