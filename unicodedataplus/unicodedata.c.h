@@ -1430,4 +1430,328 @@ unicodedata_UCD_is_extended_pictographic(PyObject *self, PyObject *arg)
 exit:
     return return_value;
 }
-/*[clinic end generated code: output=b4e7c4c5c1549df3 input=a9049054013a1b77]*/
+
+PyDoc_STRVAR(unicodedata_is_default_ignorable__doc__,
+"is_default_ignorable($module, chr, /)\n"
+"--\n"
+"\n"
+"Return True if chr has the Default_Ignorable_Code_Point property.");
+
+#define UNICODEDATA_IS_DEFAULT_IGNORABLE_METHODDEF    \
+    {"is_default_ignorable", (PyCFunction)unicodedata_is_default_ignorable, METH_O, unicodedata_is_default_ignorable__doc__},
+
+static PyObject *
+unicodedata_is_default_ignorable_impl(PyObject *module, int chr);
+
+static PyObject *
+unicodedata_is_default_ignorable(PyObject *module, PyObject *arg)
+{
+    PyObject *return_value = NULL;
+    int chr;
+
+    if (!PyUnicode_Check(arg)) {
+        PyErr_Format(PyExc_TypeError, "is_default_ignorable() argument must be a unicode character, not %T", arg);
+        goto exit;
+    }
+    if (PyUnicode_GET_LENGTH(arg) != 1) {
+        PyErr_Format(PyExc_TypeError,
+            "is_default_ignorable(): argument must be a unicode character, "
+            "not a string of length %zd",
+            PyUnicode_GET_LENGTH(arg));
+        goto exit;
+    }
+    chr = PyUnicode_READ_CHAR(arg, 0);
+    return_value = unicodedata_is_default_ignorable_impl(module, chr);
+
+exit:
+    return return_value;
+}
+
+PyDoc_STRVAR(unicodedata_is_variation_selector__doc__,
+"is_variation_selector($module, chr, /)\n"
+"--\n"
+"\n"
+"Return True if chr has the Variation_Selector property.");
+
+#define UNICODEDATA_IS_VARIATION_SELECTOR_METHODDEF    \
+    {"is_variation_selector", (PyCFunction)unicodedata_is_variation_selector, METH_O, unicodedata_is_variation_selector__doc__},
+
+static PyObject *
+unicodedata_is_variation_selector_impl(PyObject *module, int chr);
+
+static PyObject *
+unicodedata_is_variation_selector(PyObject *module, PyObject *arg)
+{
+    PyObject *return_value = NULL;
+    int chr;
+
+    if (!PyUnicode_Check(arg)) {
+        PyErr_Format(PyExc_TypeError, "is_variation_selector() argument must be a unicode character, not %T", arg);
+        goto exit;
+    }
+    if (PyUnicode_GET_LENGTH(arg) != 1) {
+        PyErr_Format(PyExc_TypeError,
+            "is_variation_selector(): argument must be a unicode character, "
+            "not a string of length %zd",
+            PyUnicode_GET_LENGTH(arg));
+        goto exit;
+    }
+    chr = PyUnicode_READ_CHAR(arg, 0);
+    return_value = unicodedata_is_variation_selector_impl(module, chr);
+
+exit:
+    return return_value;
+}
+
+PyDoc_STRVAR(unicodedata_is_diacritic__doc__,
+"is_diacritic($module, chr, /)\n"
+"--\n"
+"\n"
+"Return True if chr has the Diacritic property.");
+
+#define UNICODEDATA_IS_DIACRITIC_METHODDEF    \
+    {"is_diacritic", (PyCFunction)unicodedata_is_diacritic, METH_O, unicodedata_is_diacritic__doc__},
+
+static PyObject *
+unicodedata_is_diacritic_impl(PyObject *module, int chr);
+
+static PyObject *
+unicodedata_is_diacritic(PyObject *module, PyObject *arg)
+{
+    PyObject *return_value = NULL;
+    int chr;
+
+    if (!PyUnicode_Check(arg)) {
+        PyErr_Format(PyExc_TypeError, "is_diacritic() argument must be a unicode character, not %T", arg);
+        goto exit;
+    }
+    if (PyUnicode_GET_LENGTH(arg) != 1) {
+        PyErr_Format(PyExc_TypeError,
+            "is_diacritic(): argument must be a unicode character, "
+            "not a string of length %zd",
+            PyUnicode_GET_LENGTH(arg));
+        goto exit;
+    }
+    chr = PyUnicode_READ_CHAR(arg, 0);
+    return_value = unicodedata_is_diacritic_impl(module, chr);
+
+exit:
+    return return_value;
+}
+
+PyDoc_STRVAR(unicodedata_is_ideographic__doc__,
+"is_ideographic($module, chr, /)\n"
+"--\n"
+"\n"
+"Return True if chr has the Ideographic property.");
+
+#define UNICODEDATA_IS_IDEOGRAPHIC_METHODDEF    \
+    {"is_ideographic", (PyCFunction)unicodedata_is_ideographic, METH_O, unicodedata_is_ideographic__doc__},
+
+static PyObject *
+unicodedata_is_ideographic_impl(PyObject *module, int chr);
+
+static PyObject *
+unicodedata_is_ideographic(PyObject *module, PyObject *arg)
+{
+    PyObject *return_value = NULL;
+    int chr;
+
+    if (!PyUnicode_Check(arg)) {
+        PyErr_Format(PyExc_TypeError, "is_ideographic() argument must be a unicode character, not %T", arg);
+        goto exit;
+    }
+    if (PyUnicode_GET_LENGTH(arg) != 1) {
+        PyErr_Format(PyExc_TypeError,
+            "is_ideographic(): argument must be a unicode character, "
+            "not a string of length %zd",
+            PyUnicode_GET_LENGTH(arg));
+        goto exit;
+    }
+    chr = PyUnicode_READ_CHAR(arg, 0);
+    return_value = unicodedata_is_ideographic_impl(module, chr);
+
+exit:
+    return return_value;
+}
+
+PyDoc_STRVAR(unicodedata_is_unified_ideograph__doc__,
+"is_unified_ideograph($module, chr, /)\n"
+"--\n"
+"\n"
+"Return True if chr has the Unified_Ideograph property.");
+
+#define UNICODEDATA_IS_UNIFIED_IDEOGRAPH_METHODDEF    \
+    {"is_unified_ideograph", (PyCFunction)unicodedata_is_unified_ideograph, METH_O, unicodedata_is_unified_ideograph__doc__},
+
+static PyObject *
+unicodedata_is_unified_ideograph_impl(PyObject *module, int chr);
+
+static PyObject *
+unicodedata_is_unified_ideograph(PyObject *module, PyObject *arg)
+{
+    PyObject *return_value = NULL;
+    int chr;
+
+    if (!PyUnicode_Check(arg)) {
+        PyErr_Format(PyExc_TypeError, "is_unified_ideograph() argument must be a unicode character, not %T", arg);
+        goto exit;
+    }
+    if (PyUnicode_GET_LENGTH(arg) != 1) {
+        PyErr_Format(PyExc_TypeError,
+            "is_unified_ideograph(): argument must be a unicode character, "
+            "not a string of length %zd",
+            PyUnicode_GET_LENGTH(arg));
+        goto exit;
+    }
+    chr = PyUnicode_READ_CHAR(arg, 0);
+    return_value = unicodedata_is_unified_ideograph_impl(module, chr);
+
+exit:
+    return return_value;
+}
+
+PyDoc_STRVAR(unicodedata_is_noncharacter__doc__,
+"is_noncharacter($module, chr, /)\n"
+"--\n"
+"\n"
+"Return True if chr has the Noncharacter_Code_Point property.");
+
+#define UNICODEDATA_IS_NONCHARACTER_METHODDEF    \
+    {"is_noncharacter", (PyCFunction)unicodedata_is_noncharacter, METH_O, unicodedata_is_noncharacter__doc__},
+
+static PyObject *
+unicodedata_is_noncharacter_impl(PyObject *module, int chr);
+
+static PyObject *
+unicodedata_is_noncharacter(PyObject *module, PyObject *arg)
+{
+    PyObject *return_value = NULL;
+    int chr;
+
+    if (!PyUnicode_Check(arg)) {
+        PyErr_Format(PyExc_TypeError, "is_noncharacter() argument must be a unicode character, not %T", arg);
+        goto exit;
+    }
+    if (PyUnicode_GET_LENGTH(arg) != 1) {
+        PyErr_Format(PyExc_TypeError,
+            "is_noncharacter(): argument must be a unicode character, "
+            "not a string of length %zd",
+            PyUnicode_GET_LENGTH(arg));
+        goto exit;
+    }
+    chr = PyUnicode_READ_CHAR(arg, 0);
+    return_value = unicodedata_is_noncharacter_impl(module, chr);
+
+exit:
+    return return_value;
+}
+
+PyDoc_STRVAR(unicodedata_is_bidi_control__doc__,
+"is_bidi_control($module, chr, /)\n"
+"--\n"
+"\n"
+"Return True if chr has the Bidi_Control property.");
+
+#define UNICODEDATA_IS_BIDI_CONTROL_METHODDEF    \
+    {"is_bidi_control", (PyCFunction)unicodedata_is_bidi_control, METH_O, unicodedata_is_bidi_control__doc__},
+
+static PyObject *
+unicodedata_is_bidi_control_impl(PyObject *module, int chr);
+
+static PyObject *
+unicodedata_is_bidi_control(PyObject *module, PyObject *arg)
+{
+    PyObject *return_value = NULL;
+    int chr;
+
+    if (!PyUnicode_Check(arg)) {
+        PyErr_Format(PyExc_TypeError, "is_bidi_control() argument must be a unicode character, not %T", arg);
+        goto exit;
+    }
+    if (PyUnicode_GET_LENGTH(arg) != 1) {
+        PyErr_Format(PyExc_TypeError,
+            "is_bidi_control(): argument must be a unicode character, "
+            "not a string of length %zd",
+            PyUnicode_GET_LENGTH(arg));
+        goto exit;
+    }
+    chr = PyUnicode_READ_CHAR(arg, 0);
+    return_value = unicodedata_is_bidi_control_impl(module, chr);
+
+exit:
+    return return_value;
+}
+
+PyDoc_STRVAR(unicodedata_is_join_control__doc__,
+"is_join_control($module, chr, /)\n"
+"--\n"
+"\n"
+"Return True if chr has the Join_Control property.");
+
+#define UNICODEDATA_IS_JOIN_CONTROL_METHODDEF    \
+    {"is_join_control", (PyCFunction)unicodedata_is_join_control, METH_O, unicodedata_is_join_control__doc__},
+
+static PyObject *
+unicodedata_is_join_control_impl(PyObject *module, int chr);
+
+static PyObject *
+unicodedata_is_join_control(PyObject *module, PyObject *arg)
+{
+    PyObject *return_value = NULL;
+    int chr;
+
+    if (!PyUnicode_Check(arg)) {
+        PyErr_Format(PyExc_TypeError, "is_join_control() argument must be a unicode character, not %T", arg);
+        goto exit;
+    }
+    if (PyUnicode_GET_LENGTH(arg) != 1) {
+        PyErr_Format(PyExc_TypeError,
+            "is_join_control(): argument must be a unicode character, "
+            "not a string of length %zd",
+            PyUnicode_GET_LENGTH(arg));
+        goto exit;
+    }
+    chr = PyUnicode_READ_CHAR(arg, 0);
+    return_value = unicodedata_is_join_control_impl(module, chr);
+
+exit:
+    return return_value;
+}
+
+PyDoc_STRVAR(unicodedata_is_white_space__doc__,
+"is_white_space($module, chr, /)\n"
+"--\n"
+"\n"
+"Return True if chr has the White_Space property.");
+
+#define UNICODEDATA_IS_WHITE_SPACE_METHODDEF    \
+    {"is_white_space", (PyCFunction)unicodedata_is_white_space, METH_O, unicodedata_is_white_space__doc__},
+
+static PyObject *
+unicodedata_is_white_space_impl(PyObject *module, int chr);
+
+static PyObject *
+unicodedata_is_white_space(PyObject *module, PyObject *arg)
+{
+    PyObject *return_value = NULL;
+    int chr;
+
+    if (!PyUnicode_Check(arg)) {
+        PyErr_Format(PyExc_TypeError, "is_white_space() argument must be a unicode character, not %T", arg);
+        goto exit;
+    }
+    if (PyUnicode_GET_LENGTH(arg) != 1) {
+        PyErr_Format(PyExc_TypeError,
+            "is_white_space(): argument must be a unicode character, "
+            "not a string of length %zd",
+            PyUnicode_GET_LENGTH(arg));
+        goto exit;
+    }
+    chr = PyUnicode_READ_CHAR(arg, 0);
+    return_value = unicodedata_is_white_space_impl(module, chr);
+
+exit:
+    return return_value;
+}
+/*[clinic end generated code: output=8654aaedceae745c input=a9049054013a1b77]*/
