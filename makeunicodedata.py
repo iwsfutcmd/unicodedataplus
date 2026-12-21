@@ -434,10 +434,22 @@ def makeunicodedata(unicode, trace):
                 ('gc', 'category'),
                 ('ea', 'east_asian_width'),
                 ('sc', 'script'),
-                ('blk', 'block')]:
+                ('blk', 'block'),
+                ('age', 'age'),
+                ('GCB', 'grapheme_cluster_break'),
+                ('WB', 'word_break'),
+                ('SB', 'sentence_break'),
+                ('lb', 'line_break'),
+                ('vo', 'vertical_orientation'),
+                ('InCB', 'indic_conjunct_break'),
+                ('InPC', 'indic_positional_category'),
+                ('InSC', 'indic_syllabic_category')]:
             aliases_dict = unicode.property_value_aliases[prop_shortname]
             for value_shortname, aliases in aliases_dict.items():
-                if prop_shortname in ('sc', 'blk'):
+                # Use the spelling returned by each Python getter as the key.
+                # Age uses version numbers, except for the value Unassigned.
+                if (prop_shortname in ('sc', 'blk', 'GCB', 'WB', 'SB') or
+                        (prop_shortname == 'age' and value_shortname == 'NA')):
                     key = aliases[0]
                     values = [value_shortname, *aliases[1:]]
                 else:

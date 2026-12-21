@@ -40,6 +40,19 @@ True
 * Extended Pictographic: `is_extended_pictographic(chr)`
 
 Additionally, two dictionaries (`property_value_aliases` and `property_value_by_alias`) are provided for Property Value Alias lookup.
+The dictionaries cover bidirectional class, category, East Asian width, script, block, age, grapheme cluster break, word break, sentence break, line break, vertical orientation, Indic conjunct break, Indic positional category and Indic syllabic category.
+
+Use the function name and its result to find the corresponding Unicode aliases.
+
+```python
+>>> u.property_value_aliases["word_break"][u.word_break("A")]
+['LE']
+>>> u.property_value_by_alias["word_break"]["LE"]
+'ALetter'
+>>> u.property_value_by_alias["age"]["NA"]
+'Unassigned'
+```
+
 For blocks, `property_value_aliases["block"]` accepts both the name returned by `block()` and the Unicode property value spelling. For example, `"Basic Latin"` and `"Basic_Latin"` both give `["ASCII"]`. The reverse lookup for `"ASCII"` still returns `"Basic_Latin"`.
 
 Package versions match Unicode releases. For example, `unicodedataplus==18.0.0` uses Unicode 18.0.0. The `numeric()` function also includes Tày, Vietnamese and Zhuang numeric values from Unihan.
