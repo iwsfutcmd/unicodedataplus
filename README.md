@@ -40,6 +40,7 @@ True
 * Extended Pictographic: `is_extended_pictographic(chr)`
 
 Additionally, two dictionaries (`property_value_aliases` and `property_value_by_alias`) are provided for Property Value Alias lookup.
+For blocks, `property_value_aliases["block"]` accepts both the name returned by `block()` and the Unicode property value spelling. For example, `"Basic Latin"` and `"Basic_Latin"` both give `["ASCII"]`. The reverse lookup for `"ASCII"` still returns `"Basic_Latin"`.
 
 Package versions match Unicode releases. For example, `unicodedataplus==18.0.0` uses Unicode 18.0.0. The `numeric()` function also includes Vietnamese and Zhuang numeric values from Unihan.
 

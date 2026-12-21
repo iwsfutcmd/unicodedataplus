@@ -423,6 +423,12 @@ def makeunicodedata(unicode, trace):
             """))
 
         fprint("const _PyUnicodePlus_PropertyValueAlias _PyUnicodePlus_PropertyValueAliases[] = {")
+        # Blocks.txt uses spaces, hyphens and different capitalization.
+        # Match both spellings using Unicode's loose matching rules.
+        def block_key(name):
+            return re.sub(r"[-_ ]", "", name).lower()
+
+        block_names = {block_key(name): name for name in unicode.blocks}
         for prop_shortname, prop_ourname in [
                 ('bc', 'bidirectional'),
                 ('gc', 'category'),
@@ -433,16 +439,22 @@ def makeunicodedata(unicode, trace):
             for value_shortname, aliases in aliases_dict.items():
                 if prop_shortname in ('sc', 'blk'):
                     key = aliases[0]
-                    fprint('    {"%s", "%s", "%s"},'
-                           % (prop_ourname, key, value_shortname))
-                    for alias in aliases[1:]:
-                        fprint('    {"%s", "%s", "%s"},'
-                               % (prop_ourname, key, alias))
-
+                    values = [value_shortname, *aliases[1:]]
                 else:
-                    for alias in aliases:
+                    key = value_shortname
+                    values = aliases
+
+                keys = [key]
+                if prop_shortname == 'blk':
+                    name = block_names[block_key(key)]
+                    if name != key:
+                        # Emit the official key last so reverse lookups keep
+                        # returning the original PropertyValueAliases spelling.
+                        keys.insert(0, name)
+                for spelling in keys:
+                    for alias in values:
                         fprint('    {"%s", "%s", "%s"},'
-                            % (prop_ourname, value_shortname, alias))
+                               % (prop_ourname, spelling, alias))
 
         fprint("    {NULL, NULL, NULL}")
         fprint("};\n")
@@ -936,10 +948,17 @@ def makeunicodeprop(unicode, trace):
 
     print("--- Preparing", FILE, "...")
 
+    # These properties can have values even without a UnicodeData record.
     block_indices = {name: i for i, name in enumerate(unicode.blocks)}
+    line_indices = {name: i for i, name in enumerate(unicode.line_break)}
+    orientation_indices = {name: i for i, name in enumerate(unicode.vertical_orientation)}
+    age_indices = {name: i for i, name in enumerate(unicode.age)}
     for char in unicode.chars:
         record = unicode.table[char]
         block = block_indices[unicode.block_by_char[char]]
+        line_break = line_indices[unicode.line_break_by_char[char]]
+        vertical_orientation = orientation_indices[unicode.vertical_orientation_by_char[char]]
+        age = age_indices[unicode.age_by_char[char]]
         if record:
             script = unicode.scripts.index(record.script)
             script_extensions = unicode.script_extensions.index(record.script_extensions)
@@ -947,13 +966,11 @@ def makeunicodeprop(unicode, trace):
             indic_syllabic = unicode.indic_syllabic.index(record.indic_syllabic)
             word_break = unicode.word_break.index(record.word_break)
             sentence_break = unicode.sentence_break.index(record.sentence_break)
-            line_break = unicode.line_break.index(record.line_break)
-            vertical_orientation = unicode.vertical_orientation.index(record.vertical_orientation)
-            age = unicode.age.index(record.age)
-            item = (script, block, script_extensions, indic_positional, indic_syllabic, word_break, sentence_break, line_break, vertical_orientation, age)
-        elif block:
-            # Blocks include reserved code points with no UnicodeData record.
-            item = (0, block, *dummy[2:])
+            item = (script, block, script_extensions, indic_positional,
+                    indic_syllabic, word_break, sentence_break, line_break,
+                    vertical_orientation, age)
+        elif block or line_break or vertical_orientation or age:
+            item = (0, block, 0, 0, 0, 0, 0, line_break, vertical_orientation, age)
         else:
             continue
         i = cache.get(item)
@@ -1569,30 +1586,21 @@ class UnicodeData:
                 line_break[char] = gcb
 
             self.line_break = ["XX"] + sorted(set(line_break) - {"XX"})
-
-            for i in range(0, 0x110000):
-                if table[i] is not None:
-                    table[i].line_break = line_break[i]
+            self.line_break_by_char = line_break
 
             vertical_orientation = ["R"] * 0x110000
             for char, (vo, ) in UcdFile(VERTICAL_ORIENTATION_PROPERTY, version).expanded():
                 vertical_orientation[char] = vo
 
             self.vertical_orientation = ["R"] + sorted(set(vertical_orientation) - {"R"})
-
-            for i in range(0, 0x110000):
-                if table[i] is not None:
-                    table[i].vertical_orientation = vertical_orientation[i]
+            self.vertical_orientation_by_char = vertical_orientation
 
             age = ["Unassigned"] * 0x110000
             for char, (ag, ) in UcdFile(AGE_PROPERTY, version).expanded():
                 age[char] = ag
 
             self.age = ["Unassigned"] + sorted(set(age) - {"Unassigned"})
-
-            for i in range(0, 0x110000):
-                if table[i] is not None:
-                    table[i].age = age[i]
+            self.age_by_char = age
 
             for char, (p,) in UcdFile(EMOJI_DATA, version).expanded():
                 if table[char]:

@@ -2,6 +2,7 @@
  - Upgrade the Unicode database, Unihan, emoji and grapheme segmentation rules to Unicode 18.0.0.
  - Generate character name ranges from the database. Support Tangut, Jurchen and Small Seal names and case-insensitive lookup for derived names and Hangul syllables.
  - Return Hangul decomposition mappings, Unicode bidirectional defaults and block names for reserved code points where applicable.
+ - Preserve Unicode line break, vertical orientation and age values for reserved code points and noncharacters. Accept names returned by `block()` in `property_value_aliases["block"]`.
  - Backport CPython’s faster normalization for long runs of combining marks and fixes to memory handling in normalization and the Unicode name C API.
  - Build wheels for current CPython and PyPy releases and prevent direct construction of internal types on PyPy.
  - Make grapheme segment bounds read-only and fix garbage collection of grapheme iterators and segments.

@@ -16,7 +16,7 @@ Check [CPython release status](https://devguide.python.org/versions/), [PyPy rel
 4. Rebuild with `python setup.py build_ext --inplace --force` using an environment with setuptools installed.
 5. Add tests for new characters and changed properties. Verify the results against the release files before updating the checksum in `tests/test_unicodedataplus.py`.
 
-Run `python -m unittest` for the offline suite. To include the Unicode normalization, grapheme break and character name tests, supply the matching UCD archive.
+Run `python -m unittest` for the offline suite. To include the Unicode normalization, grapheme break, character name and property range tests, supply the matching UCD archive.
 
 ```sh
 version=$(python -c 'import unicodedataplus as u; print(u.unidata_version)')

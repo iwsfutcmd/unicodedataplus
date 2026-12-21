@@ -1305,6 +1305,52 @@ class GraphemeBreakTest(unittest.TestCase):
 class UnicodePlusTest(unittest.TestCase):
     db = unicodedata
 
+    def test_properties_without_unicode_data_records(self):
+        self.assertEqual(self.db.line_break('\u20cf'), 'PR')
+        self.assertEqual(self.db.line_break('\U0003fffd'), 'ID')
+        self.assertEqual(self.db.vertical_orientation('\u2065'), 'U')
+        self.assertEqual(self.db.vertical_orientation('\U0003fffd'), 'U')
+        self.assertEqual(self.db.age('\ufffe'), '1.1')
+        self.assertEqual(self.db.age('\U0010ffff'), '2.0')
+        self.assertEqual(self.db.age('\ufdd0'), '3.1')
+        self.assertEqual(self.db.age('\u0378'), 'Unassigned')
+
+    def test_property_ranges(self):
+        # These files also cover reserved code points and noncharacters.
+        for filename, getter, default in (
+            ('Blocks.txt', self.db.block, 'No_Block'),
+            ('LineBreak.txt', self.db.line_break, 'XX'),
+            ('VerticalOrientation.txt', self.db.vertical_orientation, 'R'),
+            ('DerivedAge.txt', self.db.age, 'Unassigned'),
+        ):
+            expected = [default] * (sys.maxunicode + 1)
+            with open_test_data_file(filename) as data:
+                for line in data:
+                    line = line.partition('#')[0].strip()
+                    if not line:
+                        continue
+                    span, value = map(str.strip, line.split(';'))
+                    first, _, last = span.partition('..')
+                    start, end = int(first, 16), int(last or first, 16) + 1
+                    expected[start:end] = [value] * (end - start)
+            for cp, value in enumerate(expected):
+                actual = getter(chr(cp))
+                if actual != value:
+                    self.fail(f'{filename} U+{cp:04X}: expected {value}, got {actual}')
+
+    def test_block_aliases(self):
+        aliases = self.db.property_value_aliases['block']
+        reverse = self.db.property_value_by_alias['block']
+        self.assertEqual(aliases['Basic Latin'], ['ASCII'])
+        self.assertEqual(reverse['ASCII'], 'Basic_Latin')
+        self.assertEqual(aliases['Latin-1 Supplement'], ['Latin_1_Sup', 'Latin_1'])
+        self.assertEqual(reverse['Latin_1'], 'Latin_1_Supplement')
+        for name in set(map(self.db.block, iterallchars())):
+            canonical = reverse[aliases[name][0]]
+            self.assertEqual(aliases[name], aliases[canonical])
+            for alias in aliases[name]:
+                self.assertEqual(reverse[alias], canonical)
+
     def test_unicode_18(self):
         self.assertEqual(self.db.unidata_version, "18.0.0")
         for char, script in (('\U00018e00', 'Jurchen'), ('\U0003d000', 'Seal')):
