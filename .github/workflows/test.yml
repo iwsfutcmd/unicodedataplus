@@ -1,6 +1,28 @@
 name: Tests
 on: [push]
 jobs:
+  unicode_conformance:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+      - name: Install the extension
+        run: python -m pip install .
+      - name: Fetch matching Unicode archives
+        run: |
+          version=$(python -c 'import unicodedataplus as u; print(u.unidata_version)')
+          for archive in UCD Unihan; do
+            curl --fail --location --retry 3 --silent --show-error \
+              "https://www.unicode.org/Public/$version/ucd/$archive.zip" -o "$archive.zip"
+          done
+      - name: Check Unicode and Unihan data
+        env:
+          UCD_ZIP: UCD.zip
+          UNIHAN_ZIP: Unihan.zip
+        run: python -m unittest -v
+
   build_and_test:
     runs-on: ${{ matrix.os }}
     env:
@@ -24,7 +46,7 @@ jobs:
 
   deploy:
     if: github.ref_type == 'tag'
-    needs: [build_and_test]
+    needs: [build_and_test, unicode_conformance]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
