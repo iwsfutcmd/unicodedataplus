@@ -89,12 +89,17 @@ Pass `include_variants=True` to include the number of apostrophes in the Unihan
 radical notation as a third integer. For example, the entry `120'.3` becomes
 `(120, 3, 1)`. Zero indicates the traditional radical.
 
+### Hangul syllable type
+
+`hangul_syllable_type(chr)` returns `L`, `V` or `T` for conjoining jamo,
+`LV` or `LVT` for precomposed Hangul syllables, and `NA` otherwise.
+
 ### Property value aliases
 
 The nine binary properties listed above use `True` and `False` as keys. For example,
 `property_value_by_alias["is_diacritic"]["Y"]` returns `True`.
 
-The dictionaries `property_value_aliases` and `property_value_by_alias` also cover paired bracket type, joining type, joining group, bidirectional class, category, East Asian width, script, block, age, grapheme cluster break, word break, sentence break, line break, vertical orientation, Indic conjunct break, Indic positional category and Indic syllabic category.
+The dictionaries `property_value_aliases` and `property_value_by_alias` also cover Hangul syllable type, paired bracket type, joining type, joining group, bidirectional class, category, East Asian width, script, block, age, grapheme cluster break, word break, sentence break, line break, vertical orientation, Indic conjunct break, Indic positional category and Indic syllabic category.
 
 Use the function name and its result to find the corresponding Unicode aliases.
 
