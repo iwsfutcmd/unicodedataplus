@@ -1,5 +1,13 @@
 # Updating
 
+## Tracking CPython
+
+Use CPython's `main` branch as the baseline for shared behavior. Review changes to [Modules/unicodedata.c](https://github.com/python/cpython/commits/main/Modules/unicodedata.c), [Tools/unicode/makeunicodedata.py](https://github.com/python/cpython/commits/main/Tools/unicode/makeunicodedata.py) and [Lib/test/test_unicodedata.py](https://github.com/python/cpython/commits/main/Lib/test/test_unicodedata.py) together. The Unicode 18 update reviewed module changes through [990bcd9](https://github.com/python/cpython/commit/990bcd9abdd1063dc90d8f182b6f85b1d8149bb8).
+
+Keep upstream code intact where possible. Preserve the additional properties and Unihan numeric values, and isolate compatibility code for older Python versions and PyPy. When comparing the full database checksum with CPython, account for `kVietnameseNumeric` and `kZhuangNumeric`. The Unicode 3.2 checksum should match directly.
+
+Check [CPython release status](https://devguide.python.org/versions/), [PyPy releases](https://pypy.org/download.html) and [cibuildwheel coverage](https://cibuildwheel.pypa.io/en/stable/) when updating the build matrix. Verify installation from the source distribution as well as wheel builds.
+
 ## Bumping Unicode version
 
 1. Set `UNIDATA_VERSION` in `makeunicodedata.py` and the package version in `setup.py`.

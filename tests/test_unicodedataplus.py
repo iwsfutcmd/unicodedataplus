@@ -92,6 +92,11 @@ class UnicodeFunctionsTest(unittest.TestCase):
         for method in ('isxidstart', 'isxidcontinue', 'iter_graphemes'):
             self.assertFalse(hasattr(old, method))
 
+    def test_internal_types_reject_direct_instantiation(self):
+        iterator = self.db.iter_graphemes('a')
+        for obj in (self.db.ucd_3_2_0, iterator, next(iterator)):
+            self.assertRaises(TypeError, type(obj))
+
     def test_grapheme_segments(self):
         # Unicode 18 GB9c permits a linker without a preceding consonant.
         segments = list(self.db.iter_graphemes('a\u094d\u0915b'))

@@ -48,6 +48,16 @@
     _Py_CAST(PyCFunction, _Py_CAST(void(*)(void), (func)))
 #endif
 
+#ifdef PYPY_VERSION
+/* PyPy can ignore Py_TPFLAGS_DISALLOW_INSTANTIATION for heap types. */
+static PyObject *
+disallow_instantiation(PyTypeObject *type, PyObject *args, PyObject *kwargs)
+{
+    PyErr_Format(PyExc_TypeError, "cannot create '%s' instances", type->tp_name);
+    return NULL;
+}
+#endif
+
 /* helper macro to fixup start/end slice values */
 #define ADJUST_INDICES(start, end, len) \
     do {                                \
@@ -1959,18 +1969,6 @@ capi_getucname(Py_UCS4 code,
 
 }
 
-/* PyPy lacks PyOS_strnicmp. All stored character names are uppercase ASCII. */
-static bool
-name_matches(const char *name, const char *upper, size_t length)
-{
-    for (size_t i = 0; i < length; i++) {
-        if (Py_TOUPPER(name[i]) != upper[i]) {
-            return false;
-        }
-    }
-    return true;
-}
-
 static void
 find_syllable(const char *str, int remaining, int *len, int *pos, int count, int column)
 {
@@ -1981,7 +1979,7 @@ find_syllable(const char *str, int remaining, int *len, int *pos, int count, int
         len1 = Py_SAFE_DOWNCAST(strlen(s), size_t, int);
         if (len1 <= *len)
             continue;
-        if (len1 <= remaining && name_matches(str, s, len1)) {
+        if (len1 <= remaining && PyOS_strnicmp(str, s, len1) == 0) {
             *len = len1;
             *pos = i;
         }
@@ -2049,14 +2047,14 @@ _getcode(const char* name, int namelen, Py_UCS4* code)
     for (; i < (int)Py_ARRAY_LENGTH(derived_name_prefixes); i++) {
         const char *prefix = derived_name_prefixes[i];
         prefixlen = strlen(derived_name_prefixes[i]);
-        if (prefixlen <= (size_t)namelen && name_matches(name, prefix, prefixlen)) {
+        if (prefixlen <= (size_t)namelen && PyOS_strnicmp(name, prefix, prefixlen) == 0) {
             break;
         }
     }
 
     if (i == 0) {
         /* Hangul syllables. */
-        assert(name_matches(name, "HANGUL SYLLABLE ", 16));
+        assert(PyOS_strnicmp(name, "HANGUL SYLLABLE ", 16) == 0);
         int len, L = -1, V = -1, T = -1;
         const char *pos = name + 16;
         find_syllable(pos, namelen - (int)(pos - name), &len, &L, LCount, 0);
@@ -2490,6 +2488,9 @@ static PyMemberDef Segment_members[] = {
 };
 
 static PyType_Slot Segment_slots[] = {
+#ifdef PYPY_VERSION
+    {Py_tp_new, disallow_instantiation},
+#endif
     {Py_tp_dealloc, Segment_dealloc},
     {Py_tp_traverse, Segment_traverse},
     {Py_tp_str, Segment_str},
@@ -2562,6 +2563,9 @@ GBI_iternext(PyObject *self)
 
 
 static PyType_Slot GraphemeBreakIterator_slots[] = {
+#ifdef PYPY_VERSION
+    {Py_tp_new, disallow_instantiation},
+#endif
     {Py_tp_dealloc, GBI_dealloc},
     {Py_tp_iter, PyObject_SelfIter},
     {Py_tp_iternext, GBI_iternext},
@@ -2944,6 +2948,9 @@ ucd_dealloc(PyObject *self)
 }
 
 static PyType_Slot ucd_type_slots[] = {
+#ifdef PYPY_VERSION
+    {Py_tp_new, disallow_instantiation},
+#endif
     {Py_tp_dealloc, ucd_dealloc},
     {Py_tp_traverse, ucd_traverse},
     {Py_tp_getattro, PyObject_GenericGetAttr},

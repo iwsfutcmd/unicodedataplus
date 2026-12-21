@@ -29,7 +29,7 @@ setup(
     license="Apache License 2.0",
     platforms=["any"],
     url="http://github.com/iwsfutcmd/unicodedataplus",
-    test_suite="tests",
+    python_requires=">=3.10",
     long_description=long_description,
     long_description_content_type="text/markdown",
 )
