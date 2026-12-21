@@ -59,6 +59,7 @@ JOINING_TYPE = "extracted/DerivedJoiningType%s.txt"
 JOINING_GROUP = "extracted/DerivedJoiningGroup%s.txt"
 BIDI_BRACKETS = "BidiBrackets%s.txt"
 BIDI_MIRRORING = "BidiMirroring%s.txt"
+HANGUL_SYLLABLE_TYPE = "HangulSyllableType%s.txt"
 PROP_LIST = "PropList%s.txt"
 PROPERTY_VALUE_ALIASES = "PropertyValueAliases%s.txt"
 NAME_ALIASES = "NameAliases%s.txt"
@@ -464,6 +465,7 @@ def makeunicodedata(unicode, trace):
                 ('jt', 'joining_type'),
                 ('jg', 'joining_group'),
                 ('bpt', 'bidi_paired_bracket_type'),
+                ('hst', 'hangul_syllable_type'),
                 ('InSC', 'indic_syllabic_category'),
                 *((tag, func) for _, tag, func in BINARY_PROPERTIES)]:
             aliases_dict = unicode.property_value_aliases[prop_shortname]
@@ -1175,6 +1177,8 @@ def makeunicodeprop(unicode, trace):
         for code, mirror in UcdFile(BIDI_MIRRORING, UNIDATA_VERSION):
             mirrors[int(code, 16)] = int(mirror, 16)
         write_property_index(fp, "mirroring_glyph", mirrors, trace)
+
+        write_enum_property(fp, "hangul_syllable_type", HANGUL_SYLLABLE_TYPE, "NA", trace)
 
 
 def makeunicodeunihan(unicode, trace):

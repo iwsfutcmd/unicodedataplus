@@ -99,3 +99,15 @@ class PropertyTest(unittest.TestCase):
         self.assertEqual(u.radical_strokes('\U00031de5', include_variants=True),
                          [(117, 6, 0), (212, 0, 3)])
         self.assertRaises(TypeError, u.radical_strokes, '楊', True)
+
+    def test_hangul_syllable_type(self):
+        self.check_api(u.hangul_syllable_type)
+        for char, value in (('ᄀ', 'L'), ('ᅡ', 'V'), ('ᆨ', 'T'), ('가', 'LV'),
+                            ('각', 'LVT'), ('힣', 'LVT'), ('\ua960', 'L'),
+                            ('\ud7b0', 'V'), ('\ud7cb', 'T'), ('ㄱ', 'NA'),
+                            ('A', 'NA')):
+            self.assertEqual(u.hangul_syllable_type(char), value)
+        self.assertEqual(u.property_value_aliases['hangul_syllable_type']['LV'],
+                         ['LV_Syllable'])
+        self.assertEqual(u.property_value_by_alias['hangul_syllable_type']['Not_Applicable'],
+                         'NA')

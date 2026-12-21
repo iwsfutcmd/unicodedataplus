@@ -2003,4 +2003,40 @@ unicodedata_radical_strokes(PyObject *module, PyObject *args, PyObject *kwargs)
 exit:
     return return_value;
 }
-/*[clinic end generated code: output=bdf73f666f032d53 input=a9049054013a1b77]*/
+
+PyDoc_STRVAR(unicodedata_hangul_syllable_type__doc__,
+"hangul_syllable_type($module, chr, /)\n"
+"--\n"
+"\n"
+"Return the Hangul syllable type of chr, or NA if inapplicable.");
+
+#define UNICODEDATA_HANGUL_SYLLABLE_TYPE_METHODDEF    \
+    {"hangul_syllable_type", (PyCFunction)unicodedata_hangul_syllable_type, METH_O, unicodedata_hangul_syllable_type__doc__},
+
+static PyObject *
+unicodedata_hangul_syllable_type_impl(PyObject *module, int chr);
+
+static PyObject *
+unicodedata_hangul_syllable_type(PyObject *module, PyObject *arg)
+{
+    PyObject *return_value = NULL;
+    int chr;
+
+    if (!PyUnicode_Check(arg)) {
+        PyErr_Format(PyExc_TypeError, "hangul_syllable_type() argument must be a unicode character, not %T", arg);
+        goto exit;
+    }
+    if (PyUnicode_GET_LENGTH(arg) != 1) {
+        PyErr_Format(PyExc_TypeError,
+            "hangul_syllable_type(): argument must be a unicode character, "
+            "not a string of length %zd",
+            PyUnicode_GET_LENGTH(arg));
+        goto exit;
+    }
+    chr = PyUnicode_READ_CHAR(arg, 0);
+    return_value = unicodedata_hangul_syllable_type_impl(module, chr);
+
+exit:
+    return return_value;
+}
+/*[clinic end generated code: output=2518bb5a7b96a36d input=a9049054013a1b77]*/

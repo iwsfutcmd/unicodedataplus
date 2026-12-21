@@ -3104,6 +3104,23 @@ unicodedata_radical_strokes_impl(PyObject *module, int chr,
     return result;
 }
 
+/*[clinic input]
+unicodedata.hangul_syllable_type
+
+    chr: int(accept={str})
+    /
+
+Return the Hangul syllable type of chr, or NA if inapplicable.
+[clinic start generated code]*/
+
+static PyObject *
+unicodedata_hangul_syllable_type_impl(PyObject *module, int chr)
+/*[clinic end generated code: output=57449ffdb8028faf input=d9309d635a53b9f3]*/
+{
+    int index = get_hangul_syllable_type(chr);
+    return PyUnicode_FromString(hangul_syllable_type_names[index]);
+}
+
 static PyMethodDef extra_methods[] = {
     UNICODEDATA_IS_DEFAULT_IGNORABLE_METHODDEF
     UNICODEDATA_IS_VARIATION_SELECTOR_METHODDEF
@@ -3121,6 +3138,7 @@ static PyMethodDef extra_methods[] = {
     UNICODEDATA_BIDI_MIRRORING_GLYPH_METHODDEF
     UNICODEDATA_NAME_ALIASES_METHODDEF
     UNICODEDATA_RADICAL_STROKES_METHODDEF
+    UNICODEDATA_HANGUL_SYLLABLE_TYPE_METHODDEF
     {NULL, NULL}
 };
 
