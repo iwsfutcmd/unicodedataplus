@@ -646,8 +646,8 @@ class UnicodeFunctionsTest(unittest.TestCase, BaseUnicodeFunctionsTest):
     db = unicodedata
     old = False
 
-    # Includes the additional Vietnamese and Zhuang Unihan numeric values.
-    expectedchecksum = '368730187f922451b418fb76dd212df15d3af4f1'
+    # Includes the additional Tày, Vietnamese and Zhuang Unihan numeric values.
+    expectedchecksum = 'd321183cd21b72558e34340689559698d7ea0f75'
 
     def test_all_names(self):
         TESTDATAFILE = "extracted/DerivedName.txt"
@@ -1431,6 +1431,18 @@ class UnicodePlusTest(unittest.TestCase):
         self.assertEqual(self.db.digit('\U00016AC3'), 3)
         self.assertEqual(self.db.digit('\U0001E4F4'), 4)
         self.assertEqual(self.db.digit('\U00010D42'), 2)
+
+    def test_tay_numeric(self):
+        # All kTayNumeric entries in Unicode 18. U+80FD is also kZhuangNumeric.
+        for code, value in ((0x5200, 1), (0x6761, 1), (0x80FD, 1),
+                            (0x2B871, 2), (0x2B872, 5), (0x2C954, 7),
+                            (0x31EC7, 4)):
+            with self.subTest(code=hex(code)):
+                char = chr(code)
+                self.assertEqual(self.db.numeric(char), value)
+                self.assertIsNone(self.db.digit(char, None))
+                self.assertIsNone(self.db.decimal(char, None))
+                self.assertIsNone(self.db.ucd_3_2_0.numeric(char, None))
 
     def test_numeric(self):
         self.assertEqual(self.db.numeric('\ua627'), 7.0)

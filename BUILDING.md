@@ -4,7 +4,7 @@
 
 Use CPython's `main` branch as the baseline for shared behavior. Review changes to [Modules/unicodedata.c](https://github.com/python/cpython/commits/main/Modules/unicodedata.c), [Tools/unicode/makeunicodedata.py](https://github.com/python/cpython/commits/main/Tools/unicode/makeunicodedata.py), [Objects/unicodectype.c](https://github.com/python/cpython/commits/main/Objects/unicodectype.c) and [Lib/test/test_unicodedata.py](https://github.com/python/cpython/commits/main/Lib/test/test_unicodedata.py) together. The Unicode 18 update used [CPython ba61370](https://github.com/python/cpython/tree/ba6137010ab7c9b65231da2ed90558d90abd2403) as its baseline.
 
-Keep upstream code intact where possible. Preserve the additional properties and Unihan numeric values, and isolate compatibility code for older Python versions and PyPy. When comparing the full database checksum with CPython, account for `kVietnameseNumeric` and `kZhuangNumeric`. The Unicode 3.2 checksum should match directly.
+Keep upstream code intact where possible. Preserve the additional properties and Unihan numeric values, and isolate compatibility code for older Python versions and PyPy. When comparing the full database checksum with CPython, account for `kTayNumeric`, `kVietnameseNumeric` and `kZhuangNumeric`. The Unicode 3.2 checksum should match directly.
 
 Check [CPython release status](https://devguide.python.org/versions/), [PyPy releases](https://pypy.org/download.html) and [cibuildwheel coverage](https://cibuildwheel.pypa.io/en/stable/) when updating the build matrix. Verify installation from the source distribution as well as wheel builds.
 
