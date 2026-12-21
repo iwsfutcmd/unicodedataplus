@@ -1634,4 +1634,70 @@ unicodedata_is_white_space(PyObject *module, PyObject *arg)
 exit:
     return return_value;
 }
-/*[clinic end generated code: output=2adef3f34a3f7ba7 input=a9049054013a1b77]*/
+
+PyDoc_STRVAR(unicodedata_joining_type__doc__,
+"joining_type($module, chr, /)\n"
+"--\n"
+"\n"
+"Return the Unicode Joining_Type property of chr.");
+
+#define UNICODEDATA_JOINING_TYPE_METHODDEF    \
+    {"joining_type", (PyCFunction)unicodedata_joining_type, METH_O, unicodedata_joining_type__doc__},
+
+static PyObject *
+unicodedata_joining_type_impl(PyObject *module, int chr);
+
+static PyObject *
+unicodedata_joining_type(PyObject *module, PyObject *arg)
+{
+    PyObject *return_value = NULL;
+    int chr;
+
+    if (!PyUnicode_Check(arg)) {
+        PyErr_Format(PyExc_TypeError, "joining_type() argument must be a unicode character, not %.50s", arg == Py_None ? "None" : Py_TYPE(arg)->tp_name);
+        goto exit;
+    }
+    if (PyUnicode_GET_LENGTH(arg) != 1) {
+        PyErr_Format(PyExc_TypeError, "joining_type() argument must be a unicode character, not %.50s", arg == Py_None ? "None" : Py_TYPE(arg)->tp_name);
+        goto exit;
+    }
+    chr = PyUnicode_READ_CHAR(arg, 0);
+    return_value = unicodedata_joining_type_impl(module, chr);
+
+exit:
+    return return_value;
+}
+
+PyDoc_STRVAR(unicodedata_joining_group__doc__,
+"joining_group($module, chr, /)\n"
+"--\n"
+"\n"
+"Return the Unicode Joining_Group property of chr.");
+
+#define UNICODEDATA_JOINING_GROUP_METHODDEF    \
+    {"joining_group", (PyCFunction)unicodedata_joining_group, METH_O, unicodedata_joining_group__doc__},
+
+static PyObject *
+unicodedata_joining_group_impl(PyObject *module, int chr);
+
+static PyObject *
+unicodedata_joining_group(PyObject *module, PyObject *arg)
+{
+    PyObject *return_value = NULL;
+    int chr;
+
+    if (!PyUnicode_Check(arg)) {
+        PyErr_Format(PyExc_TypeError, "joining_group() argument must be a unicode character, not %.50s", arg == Py_None ? "None" : Py_TYPE(arg)->tp_name);
+        goto exit;
+    }
+    if (PyUnicode_GET_LENGTH(arg) != 1) {
+        PyErr_Format(PyExc_TypeError, "joining_group() argument must be a unicode character, not %.50s", arg == Py_None ? "None" : Py_TYPE(arg)->tp_name);
+        goto exit;
+    }
+    chr = PyUnicode_READ_CHAR(arg, 0);
+    return_value = unicodedata_joining_group_impl(module, chr);
+
+exit:
+    return return_value;
+}
+/*[clinic end generated code: output=980183cbf6fd87a0 input=a9049054013a1b77]*/

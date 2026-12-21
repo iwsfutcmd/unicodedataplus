@@ -2925,6 +2925,38 @@ unicodedata_is_white_space_impl(PyObject *module, int chr)
     return PyBool_FromLong(get_binary_flags(chr) & UDP_WHITE_SPACE);
 }
 
+/*[clinic input]
+unicodedata.joining_type
+
+    chr: int(accept={str})
+    /
+
+Return the Unicode Joining_Type property of chr.
+[clinic start generated code]*/
+
+static PyObject *
+unicodedata_joining_type_impl(PyObject *module, int chr)
+/*[clinic end generated code: output=8ff6265a2eb1755e input=45849d707a0b84d8]*/
+{
+    return PyUnicode_FromString(joining_type_names[get_joining_type(chr)]);
+}
+
+/*[clinic input]
+unicodedata.joining_group
+
+    chr: int(accept={str})
+    /
+
+Return the Unicode Joining_Group property of chr.
+[clinic start generated code]*/
+
+static PyObject *
+unicodedata_joining_group_impl(PyObject *module, int chr)
+/*[clinic end generated code: output=d873758fdb356f9d input=c07e55f9bbbfeda2]*/
+{
+    return PyUnicode_FromString(joining_group_names[get_joining_group(chr)]);
+}
+
 static PyMethodDef extra_methods[] = {
     UNICODEDATA_IS_DEFAULT_IGNORABLE_METHODDEF
     UNICODEDATA_IS_VARIATION_SELECTOR_METHODDEF
@@ -2935,6 +2967,8 @@ static PyMethodDef extra_methods[] = {
     UNICODEDATA_IS_BIDI_CONTROL_METHODDEF
     UNICODEDATA_IS_JOIN_CONTROL_METHODDEF
     UNICODEDATA_IS_WHITE_SPACE_METHODDEF
+    UNICODEDATA_JOINING_TYPE_METHODDEF
+    UNICODEDATA_JOINING_GROUP_METHODDEF
     {NULL, NULL}
 };
 

@@ -55,6 +55,8 @@ DERIVED_BIDI_CLASS = "extracted/DerivedBidiClass%s.txt"
 DERIVED_CORE_PROPERTIES = "DerivedCoreProperties%s.txt"
 DERIVEDNORMALIZATION_PROPS = "DerivedNormalizationProps%s.txt"
 LINE_BREAK = "LineBreak%s.txt"
+JOINING_TYPE = "extracted/DerivedJoiningType%s.txt"
+JOINING_GROUP = "extracted/DerivedJoiningGroup%s.txt"
 PROP_LIST = "PropList%s.txt"
 PROPERTY_VALUE_ALIASES = "PropertyValueAliases%s.txt"
 NAME_ALIASES = "NameAliases%s.txt"
@@ -457,13 +459,15 @@ def makeunicodedata(unicode, trace):
                 ('vo', 'vertical_orientation'),
                 ('InCB', 'indic_conjunct_break'),
                 ('InPC', 'indic_positional_category'),
+                ('jt', 'joining_type'),
+                ('jg', 'joining_group'),
                 ('InSC', 'indic_syllabic_category'),
                 *((tag, func) for _, tag, func in BINARY_PROPERTIES)]:
             aliases_dict = unicode.property_value_aliases[prop_shortname]
             for value_shortname, aliases in aliases_dict.items():
                 # Use the spelling returned by each Python getter as the key.
                 # Age uses version numbers, except for the value Unassigned.
-                if (prop_shortname in ('sc', 'blk', 'GCB', 'WB', 'SB') or
+                if (prop_shortname in ('sc', 'blk', 'jt', 'GCB', 'WB', 'SB') or
                         (prop_shortname == 'age' and value_shortname == 'NA')):
                     key = aliases[0]
                     values = [value_shortname, *aliases[1:]]
@@ -982,6 +986,21 @@ get_{name}(Py_UCS4 ch)
 """, file=fp)
 
 
+def write_enum_property(fp, name, filename, default, trace, aliases=None):
+    """Index the values of an enumerated property, including its default."""
+    names = {default: 0}
+    index = [0] * 0x110000
+    for char, (value,) in UcdFile(filename, UNIDATA_VERSION).expanded():
+        if aliases is not None:
+            value = aliases[value][0]
+        index[char] = names.setdefault(value, len(names))
+    print(f"static const char * const {name}_names[] = {{", file=fp)
+    for value in names:
+        print(f'    "{value}",', file=fp)
+    print("};", file=fp)
+    write_property_index(fp, name, index, trace)
+
+
 def makeunicodeprop(unicode, trace):
 
     # add an additional 0 for each new property
@@ -1124,6 +1143,10 @@ def makeunicodeprop(unicode, trace):
                     for char in expand_range(span):
                         flags[char] |= bits[prop]
         write_property_index(fp, "binary_flags", flags, trace)
+
+        write_enum_property(fp, "joining_type", JOINING_TYPE, "Non_Joining",
+                            trace, unicode.property_value_aliases["jt"])
+        write_enum_property(fp, "joining_group", JOINING_GROUP, "No_Joining_Group", trace)
 
 
 def makeunicodeunihan(unicode, trace):
