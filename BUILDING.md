@@ -16,12 +16,14 @@ Check [CPython release status](https://devguide.python.org/versions/), [PyPy rel
 4. Rebuild with `python setup.py build_ext --inplace --force` using an environment with setuptools installed.
 5. Add tests for new characters and changed properties. Verify the results against the release files before updating the checksum in `tests/test_unicodedataplus.py`.
 
-Run `python -m unittest` for the offline suite. To include the Unicode normalization, grapheme break, character name and property range tests, supply the matching UCD archive.
+Run `python -m unittest` for the offline suite. To include the conformance tests, supply the matching UCD and Unihan archives. CI runs these tests once on Linux before publication. The wheel tests remain offline.
 
 ```sh
+mkdir -p data
 version=$(python -c 'import unicodedataplus as u; print(u.unidata_version)')
 curl -fL "https://www.unicode.org/Public/$version/ucd/UCD.zip" -o "data/UCD-$version.zip"
-UCD_ZIP="data/UCD-$version.zip" python -m unittest
+curl -fL "https://www.unicode.org/Public/$version/ucd/Unihan.zip" -o "data/Unihan-$version.zip"
+UCD_ZIP="data/UCD-$version.zip" UNIHAN_ZIP="data/Unihan-$version.zip" python -m unittest
 ```
 
 For the optional Unicode 3.2 normalization check, also set `UCD_3_2_NORMALIZATION` to the path of `Lib/test/NormalizationTest-3.2.0.txt` in a CPython checkout.

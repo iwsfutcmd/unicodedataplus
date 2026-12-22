@@ -1754,4 +1754,289 @@ unicodedata_is_white_space(PyObject *module, PyObject *arg)
 exit:
     return return_value;
 }
-/*[clinic end generated code: output=8654aaedceae745c input=a9049054013a1b77]*/
+
+PyDoc_STRVAR(unicodedata_joining_type__doc__,
+"joining_type($module, chr, /)\n"
+"--\n"
+"\n"
+"Return the Unicode Joining_Type property of chr.");
+
+#define UNICODEDATA_JOINING_TYPE_METHODDEF    \
+    {"joining_type", (PyCFunction)unicodedata_joining_type, METH_O, unicodedata_joining_type__doc__},
+
+static PyObject *
+unicodedata_joining_type_impl(PyObject *module, int chr);
+
+static PyObject *
+unicodedata_joining_type(PyObject *module, PyObject *arg)
+{
+    PyObject *return_value = NULL;
+    int chr;
+
+    if (!PyUnicode_Check(arg)) {
+        PyErr_Format(PyExc_TypeError, "joining_type() argument must be a unicode character, not %T", arg);
+        goto exit;
+    }
+    if (PyUnicode_GET_LENGTH(arg) != 1) {
+        PyErr_Format(PyExc_TypeError,
+            "joining_type(): argument must be a unicode character, "
+            "not a string of length %zd",
+            PyUnicode_GET_LENGTH(arg));
+        goto exit;
+    }
+    chr = PyUnicode_READ_CHAR(arg, 0);
+    return_value = unicodedata_joining_type_impl(module, chr);
+
+exit:
+    return return_value;
+}
+
+PyDoc_STRVAR(unicodedata_joining_group__doc__,
+"joining_group($module, chr, /)\n"
+"--\n"
+"\n"
+"Return the Unicode Joining_Group property of chr.");
+
+#define UNICODEDATA_JOINING_GROUP_METHODDEF    \
+    {"joining_group", (PyCFunction)unicodedata_joining_group, METH_O, unicodedata_joining_group__doc__},
+
+static PyObject *
+unicodedata_joining_group_impl(PyObject *module, int chr);
+
+static PyObject *
+unicodedata_joining_group(PyObject *module, PyObject *arg)
+{
+    PyObject *return_value = NULL;
+    int chr;
+
+    if (!PyUnicode_Check(arg)) {
+        PyErr_Format(PyExc_TypeError, "joining_group() argument must be a unicode character, not %T", arg);
+        goto exit;
+    }
+    if (PyUnicode_GET_LENGTH(arg) != 1) {
+        PyErr_Format(PyExc_TypeError,
+            "joining_group(): argument must be a unicode character, "
+            "not a string of length %zd",
+            PyUnicode_GET_LENGTH(arg));
+        goto exit;
+    }
+    chr = PyUnicode_READ_CHAR(arg, 0);
+    return_value = unicodedata_joining_group_impl(module, chr);
+
+exit:
+    return return_value;
+}
+
+PyDoc_STRVAR(unicodedata_bidi_paired_bracket__doc__,
+"bidi_paired_bracket($module, chr, /)\n"
+"--\n"
+"\n"
+"Return the Unicode paired bracket of chr, or None if absent.");
+
+#define UNICODEDATA_BIDI_PAIRED_BRACKET_METHODDEF    \
+    {"bidi_paired_bracket", (PyCFunction)unicodedata_bidi_paired_bracket, METH_O, unicodedata_bidi_paired_bracket__doc__},
+
+static PyObject *
+unicodedata_bidi_paired_bracket_impl(PyObject *module, int chr);
+
+static PyObject *
+unicodedata_bidi_paired_bracket(PyObject *module, PyObject *arg)
+{
+    PyObject *return_value = NULL;
+    int chr;
+
+    if (!PyUnicode_Check(arg)) {
+        PyErr_Format(PyExc_TypeError, "bidi_paired_bracket() argument must be a unicode character, not %T", arg);
+        goto exit;
+    }
+    if (PyUnicode_GET_LENGTH(arg) != 1) {
+        PyErr_Format(PyExc_TypeError,
+            "bidi_paired_bracket(): argument must be a unicode character, "
+            "not a string of length %zd",
+            PyUnicode_GET_LENGTH(arg));
+        goto exit;
+    }
+    chr = PyUnicode_READ_CHAR(arg, 0);
+    return_value = unicodedata_bidi_paired_bracket_impl(module, chr);
+
+exit:
+    return return_value;
+}
+
+PyDoc_STRVAR(unicodedata_bidi_paired_bracket_type__doc__,
+"bidi_paired_bracket_type($module, chr, /)\n"
+"--\n"
+"\n"
+"Return the bracket type of chr as Open, Close or None (a string).");
+
+#define UNICODEDATA_BIDI_PAIRED_BRACKET_TYPE_METHODDEF    \
+    {"bidi_paired_bracket_type", (PyCFunction)unicodedata_bidi_paired_bracket_type, METH_O, unicodedata_bidi_paired_bracket_type__doc__},
+
+static PyObject *
+unicodedata_bidi_paired_bracket_type_impl(PyObject *module, int chr);
+
+static PyObject *
+unicodedata_bidi_paired_bracket_type(PyObject *module, PyObject *arg)
+{
+    PyObject *return_value = NULL;
+    int chr;
+
+    if (!PyUnicode_Check(arg)) {
+        PyErr_Format(PyExc_TypeError, "bidi_paired_bracket_type() argument must be a unicode character, not %T", arg);
+        goto exit;
+    }
+    if (PyUnicode_GET_LENGTH(arg) != 1) {
+        PyErr_Format(PyExc_TypeError,
+            "bidi_paired_bracket_type(): argument must be a unicode character, "
+            "not a string of length %zd",
+            PyUnicode_GET_LENGTH(arg));
+        goto exit;
+    }
+    chr = PyUnicode_READ_CHAR(arg, 0);
+    return_value = unicodedata_bidi_paired_bracket_type_impl(module, chr);
+
+exit:
+    return return_value;
+}
+
+PyDoc_STRVAR(unicodedata_bidi_mirroring_glyph__doc__,
+"bidi_mirroring_glyph($module, chr, /)\n"
+"--\n"
+"\n"
+"Return the Unicode mirroring glyph of chr, or None if absent.");
+
+#define UNICODEDATA_BIDI_MIRRORING_GLYPH_METHODDEF    \
+    {"bidi_mirroring_glyph", (PyCFunction)unicodedata_bidi_mirroring_glyph, METH_O, unicodedata_bidi_mirroring_glyph__doc__},
+
+static PyObject *
+unicodedata_bidi_mirroring_glyph_impl(PyObject *module, int chr);
+
+static PyObject *
+unicodedata_bidi_mirroring_glyph(PyObject *module, PyObject *arg)
+{
+    PyObject *return_value = NULL;
+    int chr;
+
+    if (!PyUnicode_Check(arg)) {
+        PyErr_Format(PyExc_TypeError, "bidi_mirroring_glyph() argument must be a unicode character, not %T", arg);
+        goto exit;
+    }
+    if (PyUnicode_GET_LENGTH(arg) != 1) {
+        PyErr_Format(PyExc_TypeError,
+            "bidi_mirroring_glyph(): argument must be a unicode character, "
+            "not a string of length %zd",
+            PyUnicode_GET_LENGTH(arg));
+        goto exit;
+    }
+    chr = PyUnicode_READ_CHAR(arg, 0);
+    return_value = unicodedata_bidi_mirroring_glyph_impl(module, chr);
+
+exit:
+    return return_value;
+}
+
+PyDoc_STRVAR(unicodedata_name_aliases__doc__,
+"name_aliases($module, chr, /)\n"
+"--\n"
+"\n"
+"Return a list of (alias, type) pairs in Unicode file order.");
+
+#define UNICODEDATA_NAME_ALIASES_METHODDEF    \
+    {"name_aliases", (PyCFunction)unicodedata_name_aliases, METH_O, unicodedata_name_aliases__doc__},
+
+static PyObject *
+unicodedata_name_aliases_impl(PyObject *module, int chr);
+
+static PyObject *
+unicodedata_name_aliases(PyObject *module, PyObject *arg)
+{
+    PyObject *return_value = NULL;
+    int chr;
+
+    if (!PyUnicode_Check(arg)) {
+        PyErr_Format(PyExc_TypeError, "name_aliases() argument must be a unicode character, not %T", arg);
+        goto exit;
+    }
+    if (PyUnicode_GET_LENGTH(arg) != 1) {
+        PyErr_Format(PyExc_TypeError,
+            "name_aliases(): argument must be a unicode character, "
+            "not a string of length %zd",
+            PyUnicode_GET_LENGTH(arg));
+        goto exit;
+    }
+    chr = PyUnicode_READ_CHAR(arg, 0);
+    return_value = unicodedata_name_aliases_impl(module, chr);
+
+exit:
+    return return_value;
+}
+
+PyDoc_STRVAR(unicodedata_radical_strokes__doc__,
+"radical_strokes($module, chr, /, *, include_variants=False)\n"
+"--\n"
+"\n"
+"Return all Unihan (radical, residual strokes) pairs for chr.\n"
+"\n"
+"With include_variants=True, add the radical\'s apostrophe count to each pair.\n"
+"Return an empty list when there is no kRSUnicode entry.");
+
+#define UNICODEDATA_RADICAL_STROKES_METHODDEF    \
+    {"radical_strokes", (PyCFunction)(void(*)(void))unicodedata_radical_strokes, METH_VARARGS|METH_KEYWORDS, unicodedata_radical_strokes__doc__},
+
+static PyObject *
+unicodedata_radical_strokes_impl(PyObject *module, int chr,
+                                 int include_variants);
+
+static PyObject *
+unicodedata_radical_strokes(PyObject *module, PyObject *args, PyObject *kwargs)
+{
+    PyObject *return_value = NULL;
+    static char *_keywords[] = {"", "include_variants", NULL};
+    int chr;
+    int include_variants = 0;
+
+    if (!PyArg_ParseTupleAndKeywords(args, kwargs, "C|$p:radical_strokes", _keywords,
+        &chr, &include_variants))
+        goto exit;
+    return_value = unicodedata_radical_strokes_impl(module, chr, include_variants);
+
+exit:
+    return return_value;
+}
+
+PyDoc_STRVAR(unicodedata_hangul_syllable_type__doc__,
+"hangul_syllable_type($module, chr, /)\n"
+"--\n"
+"\n"
+"Return the Hangul syllable type of chr, or NA if inapplicable.");
+
+#define UNICODEDATA_HANGUL_SYLLABLE_TYPE_METHODDEF    \
+    {"hangul_syllable_type", (PyCFunction)unicodedata_hangul_syllable_type, METH_O, unicodedata_hangul_syllable_type__doc__},
+
+static PyObject *
+unicodedata_hangul_syllable_type_impl(PyObject *module, int chr);
+
+static PyObject *
+unicodedata_hangul_syllable_type(PyObject *module, PyObject *arg)
+{
+    PyObject *return_value = NULL;
+    int chr;
+
+    if (!PyUnicode_Check(arg)) {
+        PyErr_Format(PyExc_TypeError, "hangul_syllable_type() argument must be a unicode character, not %T", arg);
+        goto exit;
+    }
+    if (PyUnicode_GET_LENGTH(arg) != 1) {
+        PyErr_Format(PyExc_TypeError,
+            "hangul_syllable_type(): argument must be a unicode character, "
+            "not a string of length %zd",
+            PyUnicode_GET_LENGTH(arg));
+        goto exit;
+    }
+    chr = PyUnicode_READ_CHAR(arg, 0);
+    return_value = unicodedata_hangul_syllable_type_impl(module, chr);
+
+exit:
+    return return_value;
+}
+/*[clinic end generated code: output=2518bb5a7b96a36d input=a9049054013a1b77]*/

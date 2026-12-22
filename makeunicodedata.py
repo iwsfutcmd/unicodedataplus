@@ -55,6 +55,11 @@ DERIVED_BIDI_CLASS = "extracted/DerivedBidiClass%s.txt"
 DERIVED_CORE_PROPERTIES = "DerivedCoreProperties%s.txt"
 DERIVEDNORMALIZATION_PROPS = "DerivedNormalizationProps%s.txt"
 LINE_BREAK = "LineBreak%s.txt"
+JOINING_TYPE = "extracted/DerivedJoiningType%s.txt"
+JOINING_GROUP = "extracted/DerivedJoiningGroup%s.txt"
+BIDI_BRACKETS = "BidiBrackets%s.txt"
+BIDI_MIRRORING = "BidiMirroring%s.txt"
+HANGUL_SYLLABLE_TYPE = "HangulSyllableType%s.txt"
 PROP_LIST = "PropList%s.txt"
 PROPERTY_VALUE_ALIASES = "PropertyValueAliases%s.txt"
 NAME_ALIASES = "NameAliases%s.txt"
@@ -457,13 +462,17 @@ def makeunicodedata(unicode, trace):
                 ('vo', 'vertical_orientation'),
                 ('InCB', 'indic_conjunct_break'),
                 ('InPC', 'indic_positional_category'),
+                ('jt', 'joining_type'),
+                ('jg', 'joining_group'),
+                ('bpt', 'bidi_paired_bracket_type'),
+                ('hst', 'hangul_syllable_type'),
                 ('InSC', 'indic_syllabic_category'),
                 *((tag, func) for _, tag, func in BINARY_PROPERTIES)]:
             aliases_dict = unicode.property_value_aliases[prop_shortname]
             for value_shortname, aliases in aliases_dict.items():
                 # Use the spelling returned by each Python getter as the key.
                 # Age uses version numbers, except for the value Unassigned.
-                if (prop_shortname in ('sc', 'blk', 'GCB', 'WB', 'SB') or
+                if (prop_shortname in ('sc', 'blk', 'jt', 'bpt', 'GCB', 'WB', 'SB') or
                         (prop_shortname == 'age' and value_shortname == 'NA')):
                     key = aliases[0]
                     values = [value_shortname, *aliases[1:]]
@@ -923,8 +932,13 @@ def makeunicodename(unicode, trace):
                (NAME_ALIASES_START + len(unicode.aliases)))
 
         fprint('static const unsigned int name_aliases[] = {')
-        for name, codepoint in unicode.aliases:
+        for name, codepoint, kind in unicode.aliases:
             fprint('    0x%04X,' % codepoint)
+        fprint('};')
+
+        fprint('static const char * const name_alias_kinds[] = {')
+        for name, codepoint, kind in unicode.aliases:
+            fprint(f'    "{kind}",')
         fprint('};')
 
         # In Unicode 6.0.0, the sequences contain at most 4 BMP chars,
@@ -980,6 +994,21 @@ get_{name}(Py_UCS4 ch)
     return {name}_index2[(block << {shift}) + (ch & {(1 << shift) - 1})];
 }}
 """, file=fp)
+
+
+def write_enum_property(fp, name, filename, default, trace, aliases=None):
+    """Index the values of an enumerated property, including its default."""
+    names = {default: 0}
+    index = [0] * 0x110000
+    for char, (value,) in UcdFile(filename, UNIDATA_VERSION).expanded():
+        if aliases is not None:
+            value = aliases[value][0]
+        index[char] = names.setdefault(value, len(names))
+    print(f"static const char * const {name}_names[] = {{", file=fp)
+    for value in names:
+        print(f'    "{value}",', file=fp)
+    print("};", file=fp)
+    write_property_index(fp, name, index, trace)
 
 
 def makeunicodeprop(unicode, trace):
@@ -1125,6 +1154,32 @@ def makeunicodeprop(unicode, trace):
                         flags[char] |= bits[prop]
         write_property_index(fp, "binary_flags", flags, trace)
 
+        write_enum_property(fp, "joining_type", JOINING_TYPE, "Non_Joining",
+                            trace, unicode.property_value_aliases["jt"])
+        write_enum_property(fp, "joining_group", JOINING_GROUP, "No_Joining_Group", trace)
+
+        # A mirroring glyph can be defined even when there is no paired bracket.
+        brackets = [0] * len(unicode.chars)
+        type_names = unicode.property_value_aliases["bpt"]
+        keys = list(type_names)
+        types = [keys.index("n")] * len(unicode.chars)
+        for code, partner, kind in UcdFile(BIDI_BRACKETS, UNIDATA_VERSION):
+            brackets[int(code, 16)] = int(partner, 16)
+            types[int(code, 16)] = keys.index(kind)
+        fprint("static const char * const bracket_type_names[] = {")
+        for key in keys:
+            fprint(f'    "{type_names[key][0]}",')
+        fprint("};")
+        write_property_index(fp, "paired_bracket", brackets, trace)
+        write_property_index(fp, "bracket_type", types, trace)
+
+        mirrors = [0] * len(unicode.chars)
+        for code, mirror in UcdFile(BIDI_MIRRORING, UNIDATA_VERSION):
+            mirrors[int(code, 16)] = int(mirror, 16)
+        write_property_index(fp, "mirroring_glyph", mirrors, trace)
+
+        write_enum_property(fp, "hangul_syllable_type", HANGUL_SYLLABLE_TYPE, "NA", trace)
+
 
 def makeunicodeunihan(unicode, trace):
 
@@ -1173,6 +1228,29 @@ def makeunicodeunihan(unicode, trace):
         fprint("#define UNIHAN_SHIFT", shift)
         Array("unihan_index1", index1).dump(fp, trace)
         Array("unihan_index2", index2).dump(fp, trace)
+
+        # Intern complete sequences, including multiple radical classifications.
+        sequences = {(): 0}
+        indices = [0] * len(unicode.chars)
+        for char, entries in unicode.radical_strokes.items():
+            indices[char] = sequences.setdefault(entries, len(sequences))
+
+        offsets = [0]
+        fprint("static const struct {")
+        fprint("    unsigned char radical;")
+        fprint("    signed char residual;")
+        fprint("    unsigned char variant;")
+        fprint("} radical_strokes[] = {")
+        for entries in sequences:
+            for radical, residual, variant in entries:
+                assert 1 <= radical <= 214 and -128 <= residual <= 127
+                assert 0 <= variant <= 3
+                fprint(f"    {{{radical}, {residual}, {variant}}},")
+            offsets.append(offsets[-1] + len(entries))
+        fprint("};")
+        Array("radical_offsets", offsets).dump(fp, trace)
+        write_property_index(fp, "radical_sequence", indices, trace)
+
 
 def merge_old_version(version, new, old):
     # Changes to exclusion file not implemented yet
@@ -1467,9 +1545,11 @@ class UnicodeData:
             # in order to take advantage of the compression and lookup
             # algorithms used for the other characters
             pua_index = NAME_ALIASES_START
-            for char, name, abbrev in UcdFile(NAME_ALIASES, version):
+            # Stable order within each code point preserves NameAliases.txt order.
+            aliases = UcdFile(NAME_ALIASES, version)
+            for char, name, kind in sorted(aliases, key=lambda row: int(row[0], 16)):
                 char = int(char, 16)
-                self.aliases.append((name, char))
+                self.aliases.append((name, char, kind))
                 # also store the name in the PUA 1
                 self.table[pua_index].name = name
                 pua_index += 1
@@ -1678,6 +1758,7 @@ class UnicodeData:
                 )
         total_strokes_g = [0] * 0x110000
         total_strokes_t = [0] * 0x110000
+        self.radical_strokes = {}
         for line in data.decode("utf-8").splitlines():
             if not line.startswith('U+'):
                 continue
@@ -1699,6 +1780,14 @@ class UnicodeData:
                 i = int(code[2:], 16)
                 total_strokes_g[i] = value_g
                 total_strokes_t[i] = value_t
+            elif tag == 'kRSUnicode' and version != '3.2.0':
+                entries = []
+                for token in value.split():
+                    radical, strokes = token.split(".")
+                    number = radical.rstrip("'")
+                    variants = len(radical) - len(number)
+                    entries.append((int(number), int(strokes), variants))
+                self.radical_strokes[int(code[2:], 16)] = tuple(entries)
             else:
                 continue
 
