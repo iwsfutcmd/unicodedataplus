@@ -32,8 +32,8 @@
 import dataclasses
 import os
 import sys
-import zipfile
 import re
+import zipfile
 
 from functools import partial
 from textwrap import dedent
@@ -45,18 +45,22 @@ VERSION = "3.8"
 
 # The Unicode Database
 # --------------------
-# When changing UCD version please update
-#   * Doc/library/stdtypes.rst, and
-#   * Doc/library/unicodedata.rst
-#   * Doc/reference/lexical_analysis.rst (two occurrences)
-UNIDATA_VERSION = "17.0.0"
+# Update the package version in setup.py at the same time (see BUILDING.md).
+UNIDATA_VERSION = "18.0.0"
 UNICODE_DATA = "UnicodeData%s.txt"
 COMPOSITION_EXCLUSIONS = "CompositionExclusions%s.txt"
 EASTASIAN_WIDTH = "EastAsianWidth%s.txt"
 UNIHAN = "Unihan%s.zip"
+DERIVED_BIDI_CLASS = "extracted/DerivedBidiClass%s.txt"
 DERIVED_CORE_PROPERTIES = "DerivedCoreProperties%s.txt"
 DERIVEDNORMALIZATION_PROPS = "DerivedNormalizationProps%s.txt"
 LINE_BREAK = "LineBreak%s.txt"
+JOINING_TYPE = "extracted/DerivedJoiningType%s.txt"
+JOINING_GROUP = "extracted/DerivedJoiningGroup%s.txt"
+BIDI_BRACKETS = "BidiBrackets%s.txt"
+BIDI_MIRRORING = "BidiMirroring%s.txt"
+HANGUL_SYLLABLE_TYPE = "HangulSyllableType%s.txt"
+PROP_LIST = "PropList%s.txt"
 PROPERTY_VALUE_ALIASES = "PropertyValueAliases%s.txt"
 NAME_ALIASES = "NameAliases%s.txt"
 NAMED_SEQUENCES = "NamedSequences%s.txt"
@@ -95,6 +99,33 @@ BIDIRECTIONAL_NAMES = [ "", "L", "LRE", "LRO", "R", "AL", "RLE", "RLO",
     "PDF", "EN", "ES", "ET", "AN", "CS", "NSM", "BN", "B", "S", "WS",
     "ON", "LRI", "RLI", "FSI", "PDI" ]
 
+# https://www.unicode.org/reports/tr44/#BC_Values_Table
+BIDI_LONG_NAMES = {
+    'Left_To_Right': 'L',
+    'Right_To_Left': 'R',
+    'Arabic_Letter': 'AL',
+    'European_Number': 'EN',
+    'European_Separator': 'ES',
+    'European_Terminator': 'ET',
+    'Arabic_Number': 'AN',
+    'Common_Separator': 'CS',
+    'Nonspacing_Mark': 'NSM',
+    'Boundary_Neutral': 'BN',
+    'Paragraph_Separator': 'B',
+    'Segment_Separator': 'S',
+    'White_Space': 'WS',
+    'Other_Neutral': 'ON',
+    'Left_To_Right_Embedding': 'LRE',
+    'Left_To_Right_Override': 'LRO',
+    'Right_To_Left_Embedding': 'RLE',
+    'Right_To_Left_Override': 'RLO',
+    'Pop_Directional_Format': 'PDF',
+    'Left_To_Right_Isolate': 'LRI',
+    'Right_To_Left_Isolate': 'RLI',
+    'First_Strong_Isolate': 'FSI',
+    'Pop_Directional_Isolate': 'PDI',
+}
+
 # "Other" needs to be the first entry, see the comment in makeunicodedata
 GRAPHEME_CLUSTER_NAMES = [ 'Other', 'Prepend', 'CR', 'LF', 'Control',
     'Extend', 'Regional_Indicator', 'SpacingMark', 'L', 'V', 'T', 'LV', 'LVT',
@@ -125,19 +156,28 @@ CASE_IGNORABLE_MASK = 0x1000
 CASED_MASK = 0x2000
 EXTENDED_CASE_MASK = 0x4000
 
-# these ranges need to match unicodedata.c:is_unified_ideograph
-cjk_ranges = [
-    ('3400', '4DBF'),    # CJK Ideograph Extension A CJK
-    ('4E00', '9FFF'),    # CJK Ideograph
-    ('20000', '2A6DF'),  # CJK Ideograph Extension B
-    ('2A700', '2B73F'),  # CJK Ideograph Extension C
-    ('2B740', '2B81D'),  # CJK Ideograph Extension D
-    ('2B820', '2CEAD'),  # CJK Ideograph Extension E
-    ('2CEB0', '2EBE0'),  # CJK Ideograph Extension F
-    ('2EBF0', '2EE5D'),  # CJK Ideograph Extension I
-    ('30000', '3134A'),  # CJK Ideograph Extension G
-    ('31350', '323AF'),  # CJK Ideograph Extension H
-    ('323B0', '33479'),  # CJK Ideograph Extension J
+# Property name, property alias and Python predicate.
+BINARY_PROPERTIES = [
+    ('Default_Ignorable_Code_Point', 'DI', 'is_default_ignorable'),
+    ('Variation_Selector', 'VS', 'is_variation_selector'),
+    ('Diacritic', 'Dia', 'is_diacritic'),
+    ('Ideographic', 'Ideo', 'is_ideographic'),
+    ('Unified_Ideograph', 'UIdeo', 'is_unified_ideograph'),
+    ('Noncharacter_Code_Point', 'NChar', 'is_noncharacter'),
+    ('Bidi_Control', 'Bidi_C', 'is_bidi_control'),
+    ('Join_Control', 'Join_C', 'is_join_control'),
+    ('White_Space', 'WSpace', 'is_white_space'),
+]
+
+# Maps the range names in UnicodeData.txt to prefixes for
+# derived names specified by rule NR2.
+# Hangul should always be at index 0, since it uses special format.
+derived_name_range_names = [
+    ("Hangul Syllable", "HANGUL SYLLABLE "),
+    ("CJK Ideograph", "CJK UNIFIED IDEOGRAPH-"),
+    ("Tangut Ideograph", "TANGUT IDEOGRAPH-"),
+    ("Jurchen Character", "JURCHEN CHARACTER-"),
+    ("Seal Character", "SMALL SEAL CHARACTER-"),
 ]
 
 
@@ -151,7 +191,7 @@ def maketables(trace=0):
 
     for version in old_versions:
         print("--- Reading", UNICODE_DATA % ("-"+version), "...")
-        old_unicode = UnicodeData(version, cjk_check=False)
+        old_unicode = UnicodeData(version)
         print(len(list(filter(None, old_unicode.table))), "characters")
         merge_old_version(version, unicode, old_unicode)
 
@@ -193,11 +233,11 @@ def makeunicodedata(unicode, trace):
         eastasianwidth = EASTASIANWIDTH_NAMES.index(unicode.widths[char] or 'N')
         graphemebreak = GRAPHEME_CLUSTER_NAMES.index(unicode.grapheme_breaks[char] or 'Other')
         extpict = unicode.ext_picts[char]
+        bidirectional = BIDIRECTIONAL_NAMES.index(unicode.bidi_classes[char])
         if record:
             # extract database properties
             category = CATEGORY_NAMES.index(record.general_category)
             combining = int(record.canonical_combining_class)
-            bidirectional = BIDIRECTIONAL_NAMES.index(record.bidi_class)
             mirrored = record.bidi_mirrored == "Y"
             normalizationquickcheck = record.quick_check
             incb = INDIC_CONJUNCT_BREAK_NAMES.index(record.incb)
@@ -205,12 +245,12 @@ def makeunicodedata(unicode, trace):
                 category, combining, bidirectional, mirrored, eastasianwidth,
                 normalizationquickcheck, graphemebreak, incb, extpict,
                 )
-        elif eastasianwidth or graphemebreak or extpict:
-            # an unassigned but reserved character, with a known
-            # east_asian_width or grapheme_break or ext_pict
-            item = (0, 0, 0, 0, eastasianwidth, 0, graphemebreak, 0, extpict)
         else:
-            continue
+            if eastasianwidth or graphemebreak or extpict or bidirectional:
+                item = (0, 0, bidirectional, 0, eastasianwidth,
+                        0, graphemebreak, 0, extpict)
+            else:
+                continue
 
         # add entry to index and item tables
         i = cache.get(item)
@@ -336,15 +376,21 @@ def makeunicodedata(unicode, trace):
         fprint("#define TOTAL_FIRST",total_first)
         fprint("#define TOTAL_LAST",total_last)
         fprint("struct reindex{int start;short count,index;};")
+        # The reindex tables are read only by find_nfc_index(), which scans
+        # forward while .start <= code.  The trailing sentinel's .start must
+        # exceed every codepoint (so the scan stops with a single comparison)
+        # and fit the signed int .start field.
+        nfc_sentinel = 0x7fffffff
+        assert sys.maxunicode < nfc_sentinel <= 0x7fffffff
         fprint("static struct reindex nfc_first[] = {")
         for start,end in comp_first_ranges:
             fprint("    { %d, %d, %d}," % (start,end-start,comp_first[start]))
-        fprint("    {0,0,0}")
+        fprint("    {0x%x, 0, 0}" % nfc_sentinel)
         fprint("};\n")
         fprint("static struct reindex nfc_last[] = {")
         for start,end in comp_last_ranges:
             fprint("  { %d, %d, %d}," % (start,end-start,comp_last[start]))
-        fprint("  {0,0,0}")
+        fprint("  {0x%x, 0, 0}" % nfc_sentinel)
         fprint("};\n")
 
         # FIXME: <fl> the following tables could be made static, and
@@ -396,26 +442,60 @@ def makeunicodedata(unicode, trace):
             """))
 
         fprint("const _PyUnicodePlus_PropertyValueAlias _PyUnicodePlus_PropertyValueAliases[] = {")
+        # Blocks.txt uses spaces, hyphens and different capitalization.
+        # Match both spellings using Unicode's loose matching rules.
+        def block_key(name):
+            return re.sub(r"[-_ ]", "", name).lower()
+
+        block_names = {block_key(name): name for name in unicode.blocks}
         for prop_shortname, prop_ourname in [
                 ('bc', 'bidirectional'),
                 ('gc', 'category'),
                 ('ea', 'east_asian_width'),
                 ('sc', 'script'),
-                ('blk', 'block')]:
+                ('blk', 'block'),
+                ('age', 'age'),
+                ('GCB', 'grapheme_cluster_break'),
+                ('WB', 'word_break'),
+                ('SB', 'sentence_break'),
+                ('lb', 'line_break'),
+                ('vo', 'vertical_orientation'),
+                ('InCB', 'indic_conjunct_break'),
+                ('InPC', 'indic_positional_category'),
+                ('jt', 'joining_type'),
+                ('jg', 'joining_group'),
+                ('bpt', 'bidi_paired_bracket_type'),
+                ('hst', 'hangul_syllable_type'),
+                ('InSC', 'indic_syllabic_category'),
+                *((tag, func) for _, tag, func in BINARY_PROPERTIES)]:
             aliases_dict = unicode.property_value_aliases[prop_shortname]
             for value_shortname, aliases in aliases_dict.items():
-                if prop_shortname in ('sc', 'blk'):
+                # Use the spelling returned by each Python getter as the key.
+                # Age uses version numbers, except for the value Unassigned.
+                if (prop_shortname in ('sc', 'blk', 'jt', 'bpt', 'GCB', 'WB', 'SB') or
+                        (prop_shortname == 'age' and value_shortname == 'NA')):
                     key = aliases[0]
-                    fprint('    {"%s", "%s", "%s"},'
-                           % (prop_ourname, key, value_shortname))
-                    for alias in aliases[1:]:
-                        fprint('    {"%s", "%s", "%s"},'
-                               % (prop_ourname, key, alias))
-
+                    values = [value_shortname, *aliases[1:]]
                 else:
-                    for alias in aliases:
+                    key = value_shortname
+                    values = aliases
+
+                if prop_ourname.startswith('is_'):
+                    # Boolean keys also accept the short Unicode aliases Y/N
+                    # in the reverse dictionary.
+                    values = [value_shortname, *aliases]
+
+                keys = [key]
+                if prop_shortname == 'blk':
+                    name = block_names[block_key(key)]
+                    if name != key:
+                        # Emit the official key last so reverse lookups keep
+                        # returning the original PropertyValueAliases spelling.
+                        keys.insert(0, name)
+                for spelling in keys:
+                    for alias in values:
                         fprint('    {"%s", "%s", "%s"},'
-                            % (prop_ourname, value_shortname, alias))
+                               % (prop_ourname, spelling, alias))
 
         fprint("    {NULL, NULL, NULL}")
         fprint("};\n")
@@ -519,7 +599,7 @@ def makeunicodetype(unicode, trace):
         if record:
             # extract database properties
             category = record.general_category
-            bidirectional = record.bidi_class
+            bidirectional = unicode.bidi_classes[char]
             properties = record.binary_properties
             flags = 0
             if category in ["Lm", "Lt", "Lu", "Ll", "Lo"]:
@@ -852,8 +932,13 @@ def makeunicodename(unicode, trace):
                (NAME_ALIASES_START + len(unicode.aliases)))
 
         fprint('static const unsigned int name_aliases[] = {')
-        for name, codepoint in unicode.aliases:
+        for name, codepoint, kind in unicode.aliases:
             fprint('    0x%04X,' % codepoint)
+        fprint('};')
+
+        fprint('static const char * const name_alias_kinds[] = {')
+        for name, codepoint, kind in unicode.aliases:
+            fprint(f'    "{kind}",')
         fprint('};')
 
         # In Unicode 6.0.0, the sequences contain at most 4 BMP chars,
@@ -878,6 +963,54 @@ def makeunicodename(unicode, trace):
             fprint('    {%d, {%s}},' % (len(sequence), seq_str))
         fprint('};')
 
+        fprint(dedent("""
+            typedef struct {
+                Py_UCS4 first;
+                Py_UCS4 last;
+                int prefixid;
+            } derived_name_range;
+            """))
+
+        fprint('static const derived_name_range derived_name_ranges[] = {')
+        for name_range in unicode.derived_name_ranges:
+            fprint('    {0x%s, 0x%s, %d},' % tuple(name_range))
+        fprint('};')
+
+        fprint('static const char * const derived_name_prefixes[] = {')
+        for prefix in unicode.derived_name_prefixes:
+            fprint('    "%s",' % prefix)
+        fprint('};')
+
+
+def write_property_index(fp, name, values, trace):
+    """Emit a two-level lookup for a property defined over all code points."""
+    first, second, shift = splitbins(values, trace)
+    Array(name + "_index1", first).dump(fp, trace)
+    Array(name + "_index2", second).dump(fp, trace)
+    print(f"""static unsigned int
+get_{name}(Py_UCS4 ch)
+{{
+    unsigned int block = {name}_index1[ch >> {shift}];
+    return {name}_index2[(block << {shift}) + (ch & {(1 << shift) - 1})];
+}}
+""", file=fp)
+
+
+def write_enum_property(fp, name, filename, default, trace, aliases=None):
+    """Index the values of an enumerated property, including its default."""
+    names = {default: 0}
+    index = [0] * 0x110000
+    for char, (value,) in UcdFile(filename, UNIDATA_VERSION).expanded():
+        if aliases is not None:
+            value = aliases[value][0]
+        index[char] = names.setdefault(value, len(names))
+    print(f"static const char * const {name}_names[] = {{", file=fp)
+    for value in names:
+        print(f'    "{value}",', file=fp)
+    print("};", file=fp)
+    write_property_index(fp, name, index, trace)
+
+
 def makeunicodeprop(unicode, trace):
 
     # add an additional 0 for each new property
@@ -890,26 +1023,37 @@ def makeunicodeprop(unicode, trace):
 
     print("--- Preparing", FILE, "...")
 
+    # These properties can have values even without a UnicodeData record.
+    block_indices = {name: i for i, name in enumerate(unicode.blocks)}
+    line_indices = {name: i for i, name in enumerate(unicode.line_break)}
+    orientation_indices = {name: i for i, name in enumerate(unicode.vertical_orientation)}
+    age_indices = {name: i for i, name in enumerate(unicode.age)}
     for char in unicode.chars:
         record = unicode.table[char]
+        block = block_indices[unicode.block_by_char[char]]
+        line_break = line_indices[unicode.line_break_by_char[char]]
+        vertical_orientation = orientation_indices[unicode.vertical_orientation_by_char[char]]
+        age = age_indices[unicode.age_by_char[char]]
         if record:
             script = unicode.scripts.index(record.script)
-            block = unicode.blocks.index(record.block)
             script_extensions = unicode.script_extensions.index(record.script_extensions)
             indic_positional = unicode.indic_positional.index(record.indic_positional)
             indic_syllabic = unicode.indic_syllabic.index(record.indic_syllabic)
             word_break = unicode.word_break.index(record.word_break)
             sentence_break = unicode.sentence_break.index(record.sentence_break)
-            line_break = unicode.line_break.index(record.line_break)
-            vertical_orientation = unicode.vertical_orientation.index(record.vertical_orientation)
-            age = unicode.age.index(record.age)
-            item = (script, block, script_extensions, indic_positional, indic_syllabic, word_break, sentence_break, line_break, vertical_orientation, age)
-            i = cache.get(item)
-            if i is None:
-                cache[item] = i = len(table)
-                table.append(item)
-            index[char] = i
-    
+            item = (script, block, script_extensions, indic_positional,
+                    indic_syllabic, word_break, sentence_break, line_break,
+                    vertical_orientation, age)
+        elif block or line_break or vertical_orientation or age:
+            item = (0, block, 0, 0, 0, 0, 0, line_break, vertical_orientation, age)
+        else:
+            continue
+        i = cache.get(item)
+        if i is None:
+            cache[item] = i = len(table)
+            table.append(item)
+        index[char] = i
+
     print(len(table), "unique property sets")
 
     print("--- Writing", FILE, "...")
@@ -997,6 +1141,46 @@ def makeunicodeprop(unicode, trace):
         Array("prop_index1", index1).dump(fp, trace)
         Array("prop_index2", index2).dump(fp, trace)
 
+        # Preserve binary properties even for reserved code points.
+        flags = [0] * len(unicode.chars)
+        bits = {}
+        for i, (prop, _, _) in enumerate(BINARY_PROPERTIES):
+            bits[prop] = 1 << i
+            fprint(f"#define UDP_{prop.upper()} {1 << i}")
+        for filename in (PROP_LIST, DERIVED_CORE_PROPERTIES):
+            for span, prop, *_ in UcdFile(filename, UNIDATA_VERSION):
+                if prop in bits:
+                    for char in expand_range(span):
+                        flags[char] |= bits[prop]
+        write_property_index(fp, "binary_flags", flags, trace)
+
+        write_enum_property(fp, "joining_type", JOINING_TYPE, "Non_Joining",
+                            trace, unicode.property_value_aliases["jt"])
+        write_enum_property(fp, "joining_group", JOINING_GROUP, "No_Joining_Group", trace)
+
+        # A mirroring glyph can be defined even when there is no paired bracket.
+        brackets = [0] * len(unicode.chars)
+        type_names = unicode.property_value_aliases["bpt"]
+        keys = list(type_names)
+        types = [keys.index("n")] * len(unicode.chars)
+        for code, partner, kind in UcdFile(BIDI_BRACKETS, UNIDATA_VERSION):
+            brackets[int(code, 16)] = int(partner, 16)
+            types[int(code, 16)] = keys.index(kind)
+        fprint("static const char * const bracket_type_names[] = {")
+        for key in keys:
+            fprint(f'    "{type_names[key][0]}",')
+        fprint("};")
+        write_property_index(fp, "paired_bracket", brackets, trace)
+        write_property_index(fp, "bracket_type", types, trace)
+
+        mirrors = [0] * len(unicode.chars)
+        for code, mirror in UcdFile(BIDI_MIRRORING, UNIDATA_VERSION):
+            mirrors[int(code, 16)] = int(mirror, 16)
+        write_property_index(fp, "mirroring_glyph", mirrors, trace)
+
+        write_enum_property(fp, "hangul_syllable_type", HANGUL_SYLLABLE_TYPE, "NA", trace)
+
+
 def makeunicodeunihan(unicode, trace):
 
     dummy = (0, 0)
@@ -1045,6 +1229,29 @@ def makeunicodeunihan(unicode, trace):
         Array("unihan_index1", index1).dump(fp, trace)
         Array("unihan_index2", index2).dump(fp, trace)
 
+        # Intern complete sequences, including multiple radical classifications.
+        sequences = {(): 0}
+        indices = [0] * len(unicode.chars)
+        for char, entries in unicode.radical_strokes.items():
+            indices[char] = sequences.setdefault(entries, len(sequences))
+
+        offsets = [0]
+        fprint("static const struct {")
+        fprint("    unsigned char radical;")
+        fprint("    signed char residual;")
+        fprint("    unsigned char variant;")
+        fprint("} radical_strokes[] = {")
+        for entries in sequences:
+            for radical, residual, variant in entries:
+                assert 1 <= radical <= 214 and -128 <= residual <= 127
+                assert 0 <= variant <= 3
+                fprint(f"    {{{radical}, {residual}, {variant}}},")
+            offsets.append(offsets[-1] + len(entries))
+        fprint("};")
+        Array("radical_offsets", offsets).dump(fp, trace)
+        write_property_index(fp, "radical_sequence", indices, trace)
+
+
 def merge_old_version(version, new, old):
     # Changes to exclusion file not implemented yet
     if old.exclusions != new.exclusions:
@@ -1066,12 +1273,18 @@ def merge_old_version(version, new, old):
             # Characters unassigned in the new version ought to
             # be unassigned in the old one
             assert old.table[i] is None
+            # Without a change record the old view would fall
+            # through to the new default, so record the old value
+            if old.bidi_classes[i] != new.bidi_classes[i]:
+                bidir_changes[i] = BIDIRECTIONAL_NAMES.index(old.bidi_classes[i] or '')
             continue
         # check characters unassigned in the old version
         if old.table[i] is None:
             # category 0 is "unassigned"
             category_changes[i] = 0
             continue
+        if old.bidi_classes[i] != new.bidi_classes[i]:
+            bidir_changes[i] = BIDIRECTIONAL_NAMES.index(old.bidi_classes[i])
         # check characters that differ
         if old.table[i] != new.table[i]:
             for k, field in enumerate(dataclasses.fields(UcdRecord)):
@@ -1085,7 +1298,8 @@ def merge_old_version(version, new, old):
                     elif k == 2:
                         category_changes[i] = CATEGORY_NAMES.index(value)
                     elif k == 4:
-                        bidir_changes[i] = BIDIRECTIONAL_NAMES.index(value)
+                        # bidi_class changes handled via bidi_classes
+                        pass
                     elif k == 5:
                         # We assume that all normalization changes are in 1:1 mappings
                         assert " " not in value
@@ -1146,24 +1360,28 @@ DATA_DIR = Path("data")
 
 def open_data(template, version):
     local = DATA_DIR / Path(template % ('-'+version,)).name
-    print(local)
     if not local.exists():
-        import urllib.request
-        opener = urllib.request.build_opener()
-        opener.addheaders = [('User-Agent', 'curl/8.7.1'), ('Accept', '*/*')]
-        urllib.request.install_opener(opener)
         if version == '3.2.0':
             # irregular url structure
             url = ('https://www.unicode.org/Public/3.2-Update/'+template) % ('-'+version,)
         else:
             url = ('https://www.unicode.org/Public/%s/ucd/'+template) % (version, '')
-        os.makedirs(DATA_DIR, exist_ok=True)
-        urllib.request.urlretrieve(url, filename=local)
+        download_data(local, url)
     if local.suffix == '.txt':
         return open(local, encoding='utf-8')
     else:
         # Unihan.zip
         return open(local, 'rb')
+
+
+def download_data(local, url):
+    import shutil
+    import urllib.request
+    os.makedirs(os.path.dirname(local), exist_ok=True)
+    print(f'Downloading {url} to {local}')
+    request = urllib.request.Request(url, headers={'User-Agent': 'curl/8.7.1', 'Accept': '*/*'})
+    with urllib.request.urlopen(request) as response, open(local, 'wb') as output:
+        shutil.copyfileobj(response, output)
 
 
 def expand_range(char_range: str) -> Iterator[int]:
@@ -1263,14 +1481,18 @@ def from_row(row: List[str]) -> UcdRecord:
 class UnicodeData:
     # table: List[Optional[UcdRecord]]  # index is codepoint; None means unassigned
 
-    def __init__(self, version, cjk_check=True):
+    def __init__(self, version):
         self.changed = []
         table = [None] * 0x110000
         for s in UcdFile(UNICODE_DATA, version):
             char = int(s[0], 16)
             table[char] = from_row(s)
 
-        cjk_ranges_found = []
+        self.derived_name_ranges = []
+        self.derived_name_prefixes = {
+            prefix: i
+            for i, (_, prefix) in enumerate(derived_name_range_names)
+        }
 
         # expand first-last ranges
         field = None
@@ -1284,15 +1506,31 @@ class UnicodeData:
                     s.name = ""
                     field = dataclasses.astuple(s)[:15]
                 elif s.name[-5:] == "Last>":
-                    if s.name.startswith("<CJK Ideograph"):
-                        cjk_ranges_found.append((field[0],
-                                                 s.codepoint))
+                    for j, (rangename, _) in enumerate(derived_name_range_names):
+                        if s.name.startswith("<" + rangename):
+                            self.derived_name_ranges.append(
+                                (field[0], s.codepoint, j))
+                            break
                     s.name = ""
                     field = None
+                else:
+                    codepoint = s.codepoint
+                    if s.name.endswith(codepoint):
+                        prefix = s.name[:-len(codepoint)]
+                        j = self.derived_name_prefixes.get(prefix)
+                        if j is None:
+                            j = len(self.derived_name_prefixes)
+                            self.derived_name_prefixes[prefix] = j
+                        if (self.derived_name_ranges
+                                and self.derived_name_ranges[-1][2] == j
+                                and int(self.derived_name_ranges[-1][1], 16) == i - 1):
+                            self.derived_name_ranges[-1][1] = codepoint
+                        else:
+                            self.derived_name_ranges.append(
+                                [codepoint, codepoint, j])
+                        s.name = ""
             elif field:
-                table[i] = from_row(('%X' % i,) + field[1:])
-        if cjk_check and cjk_ranges != cjk_ranges_found:
-            raise ValueError("CJK ranges deviate: have %r" % cjk_ranges_found)
+                table[i] = from_row(('%04X' % i,) + field[1:])
 
         # public attributes
         self.filename = UNICODE_DATA % ''
@@ -1307,9 +1545,11 @@ class UnicodeData:
             # in order to take advantage of the compression and lookup
             # algorithms used for the other characters
             pua_index = NAME_ALIASES_START
-            for char, name, abbrev in UcdFile(NAME_ALIASES, version):
+            # Stable order within each code point preserves NameAliases.txt order.
+            aliases = UcdFile(NAME_ALIASES, version)
+            for char, name, kind in sorted(aliases, key=lambda row: int(row[0], 16)):
                 char = int(char, 16)
-                self.aliases.append((name, char))
+                self.aliases.append((name, char, kind))
                 # also store the name in the PUA 1
                 self.table[pua_index].name = name
                 pua_index += 1
@@ -1347,6 +1587,28 @@ class UnicodeData:
             if table[i] is not None:
                 table[i].east_asian_width = widths[i]
         self.widths = widths
+
+        # Read DerivedBidiClass.txt for bidi classes
+        # see https://www.unicode.org/reports/tr44/#Missing_Conventions
+        bidi_classes = [None] * 0x110000
+        for i in range(0, 0x110000):
+            if table[i] is not None:
+                bidi_classes[i] = table[i].bidi_class
+        if version != '3.2.0':
+            missing_re = re.compile(
+                r'# @missing: ([\dA-F]+\.\.[\dA-F]+); (\w+)'
+            )
+            with open_data(DERIVED_BIDI_CLASS, version) as f:
+                for l in f:
+                    m = missing_re.match(l)
+                    if not m:
+                        continue
+                    name = BIDI_LONG_NAMES[m[2]]
+                    for i in expand_range(m[1]):
+                        bidi_classes[i] = name
+            for char, (bidi,) in UcdFile(DERIVED_BIDI_CLASS, version).expanded():
+                bidi_classes[char] = bidi
+        self.bidi_classes = bidi_classes
 
         for char, (propname, *propinfo) in UcdFile(DERIVED_CORE_PROPERTIES, version).expanded():
             if not propinfo:
@@ -1406,10 +1668,7 @@ class UnicodeData:
                 blocks[char] = block
 
             self.blocks = ["No_Block"] + sorted(set(blocks) - {"No_Block"})
-
-            for i in range(0, 0x110000):
-                if table[i] is not None:
-                    table[i].block = blocks[i]
+            self.block_by_char = blocks
 
             script_aliases = {l[0]: s for (s, l) in self.property_value_aliases["sc"].items()}
             script_extensions = [script_aliases[script] for script in scripts]
@@ -1467,30 +1726,21 @@ class UnicodeData:
                 line_break[char] = gcb
 
             self.line_break = ["XX"] + sorted(set(line_break) - {"XX"})
-
-            for i in range(0, 0x110000):
-                if table[i] is not None:
-                    table[i].line_break = line_break[i]
+            self.line_break_by_char = line_break
 
             vertical_orientation = ["R"] * 0x110000
             for char, (vo, ) in UcdFile(VERTICAL_ORIENTATION_PROPERTY, version).expanded():
                 vertical_orientation[char] = vo
 
             self.vertical_orientation = ["R"] + sorted(set(vertical_orientation) - {"R"})
-
-            for i in range(0, 0x110000):
-                if table[i] is not None:
-                    table[i].vertical_orientation = vertical_orientation[i]
+            self.vertical_orientation_by_char = vertical_orientation
 
             age = ["Unassigned"] * 0x110000
             for char, (ag, ) in UcdFile(AGE_PROPERTY, version).expanded():
                 age[char] = ag
 
             self.age = ["Unassigned"] + sorted(set(age) - {"Unassigned"})
-
-            for i in range(0, 0x110000):
-                if table[i] is not None:
-                    table[i].age = age[i]
+            self.age_by_char = age
 
             for char, (p,) in UcdFile(EMOJI_DATA, version).expanded():
                 if table[char]:
@@ -1508,12 +1758,13 @@ class UnicodeData:
                 )
         total_strokes_g = [0] * 0x110000
         total_strokes_t = [0] * 0x110000
+        self.radical_strokes = {}
         for line in data.decode("utf-8").splitlines():
             if not line.startswith('U+'):
                 continue
             code, tag, value = line.split("\t", 3)[:3]
-            if tag in ('kAccountingNumeric', 'kPrimaryNumeric',
-                           'kOtherNumeric', 'kVietnameseNumeric', 'kZhuangNumeric'):
+            if tag in ('kAccountingNumeric', 'kPrimaryNumeric', 'kOtherNumeric',
+                       'kVietnameseNumeric', 'kZhuangNumeric', 'kTayNumeric'):
                 value = re.search(r"^\d+", value.strip().replace(',', '')).group()
                 i = int(code[2:], 16)
                 # Patch the numeric field
@@ -1529,6 +1780,14 @@ class UnicodeData:
                 i = int(code[2:], 16)
                 total_strokes_g[i] = value_g
                 total_strokes_t[i] = value_t
+            elif tag == 'kRSUnicode' and version != '3.2.0':
+                entries = []
+                for token in value.split():
+                    radical, strokes = token.split(".")
+                    number = radical.rstrip("'")
+                    variants = len(radical) - len(number)
+                    entries.append((int(number), int(strokes), variants))
+                self.radical_strokes[int(code[2:], 16)] = tuple(entries)
             else:
                 continue
 

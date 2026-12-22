@@ -20,7 +20,7 @@ main_module = Extension(
 
 setup(
     name="unicodedataplus",
-    version="17.0.0",
+    version="18.0.0",
     description="Unicodedata with extensions for additional properties.",
     ext_modules=[main_module],
     author="Ben Joeng (Yang)",
@@ -29,7 +29,7 @@ setup(
     license="Apache License 2.0",
     platforms=["any"],
     url="http://github.com/iwsfutcmd/unicodedataplus",
-    test_suite="tests",
+    python_requires=">=3.10",
     long_description=long_description,
     long_description_content_type="text/markdown",
 )
