@@ -10,10 +10,10 @@ Check [CPython release status](https://devguide.python.org/versions/), [PyPy rel
 
 ## Bumping Unicode version
 
-1. Set `UNIDATA_VERSION` in `makeunicodedata.py` and the package version in `setup.py`.
+1. Set `UNIDATA_VERSION` in `makeunicodedata.py` and the package version in `pyproject.toml`.
 2. Check for new named ranges in `UnicodeData.txt`. Add any new naming conventions to `derived_name_range_names`. The generator reads range boundaries directly from the data.
 3. Run `python makeunicodedata.py` from the repository root. It caches the source files under `data/`. Commit the five generated `*_db.h` headers.
-4. Rebuild with `python setup.py build_ext --inplace --force` using an environment with setuptools installed.
+4. In a fresh virtual environment, run `python -m pip install -e .`. Repeat after editing C sources or regenerating headers.
 5. Add tests for new characters and changed properties. Verify the results against the release files before updating the checksum in `tests/test_unicodedataplus.py`.
 
 Run `python -m unittest` for the offline suite. To include the conformance tests, supply the matching UCD and Unihan archives. CI runs these tests once on Linux before publication. The wheel tests remain offline.
@@ -27,6 +27,30 @@ UCD_ZIP="data/UCD-$version.zip" UNIHAN_ZIP="data/Unihan-$version.zip" python -m 
 ```
 
 For the optional Unicode 3.2 normalization check, also set `UCD_3_2_NORMALIZATION` to the path of `Lib/test/NormalizationTest-3.2.0.txt` in a CPython checkout.
+
+## Building and publishing distributions
+
+Run these commands in a clean checkout and a fresh virtual environment.
+
+```sh
+python -m pip install build twine
+python -m build
+python -m twine check --strict dist/*
+```
+
+The default build creates a source distribution and builds a wheel from it.
+When updating upstream sources, check `LICENSE.cpython` against the pinned
+CPython revision and `LICENSE.unicode` against the Unicode release.
+
+The Tests workflow runs on pull requests, pushes to `master` and tag pushes.
+It checks Unicode conformance from the source distribution, builds and tests
+wheels, then checks the collected distributions with Twine. Linux ARM64 builds
+use a native runner. The macOS runner tests Intel wheels under Rosetta.
+
+**Pushing a tag triggers publication to PyPI.** Verify the package version,
+changelog and CI results before tagging the reviewed commit (for example,
+`v18.0.0`). Only the publish step uses the `PYPI_PASSWORD` repository secret,
+which holds a PyPI API token. It uploads the same artifacts checked by CI.
 
 ## Rebuilding `unicodedata.c.h`
 
