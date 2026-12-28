@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=77.0.3"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "unicodedataplus"
+version = "18.0.0"
+description = "Python's unicodedata with additional Unicode properties, emoji, and Unihan data"
+authors = [{ name = "Ben Joeng (Yang)", email = "benayang@gmail.com" }]
+requires-python = ">=3.10"
+license = "Apache-2.0 AND Python-2.0 AND Unicode-3.0"
+license-files = ["LICENSE", "LICENSE.cpython", "LICENSE.unicode"]
+dynamic = ["readme"]
+keywords = ["unicode", "unicodedata", "unihan", "emoji", "graphemes"]
+classifiers = [
+    "Programming Language :: C",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: Implementation :: CPython",
+    "Programming Language :: Python :: Implementation :: PyPy",
+    "Topic :: Text Processing :: Linguistic",
+]
+
+[project.urls]
+Homepage = "https://github.com/iwsfutcmd/unicodedataplus"
+Source = "https://github.com/iwsfutcmd/unicodedataplus"
+Changelog = "https://github.com/iwsfutcmd/unicodedataplus/blob/master/CHANGELOG.md"
+
+[tool.setuptools]
+packages = []
+
+[tool.setuptools.dynamic]
+readme = { file = ["README.md", "CHANGELOG.md"], content-type = "text/markdown" }
