@@ -39,12 +39,32 @@ jobs:
           path: dist/*.tar.gz
           if-no-files-found: error
 
+  wheel_targets:
+    runs-on: ubuntu-slim
+    outputs:
+      os: ${{ steps.targets.outputs.os }}
+    steps:
+      - id: targets
+        name: Select wheel runners
+        shell: bash
+        env:
+          MACOS_CI_RESUME_DATE: ${{ vars.MACOS_CI_RESUME_DATE || '2027-01-13' }}
+        run: |
+          # Temporary workaround for hosted Mac capacity. Keep the default matrix after expiry.
+          if [[ $(date -u +%F) < "$MACOS_CI_RESUME_DATE" ]]; then
+            echo "Build Mac wheels locally with build_macos.py until $MACOS_CI_RESUME_DATE UTC." >> "$GITHUB_STEP_SUMMARY"
+            echo 'os=["ubuntu-latest","ubuntu-24.04-arm","windows-latest"]' >> "$GITHUB_OUTPUT"
+          else
+            echo 'os=["ubuntu-latest","ubuntu-24.04-arm","macos-latest","windows-latest"]' >> "$GITHUB_OUTPUT"
+          fi
+
   build_and_test:
+    needs: wheel_targets
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, ubuntu-24.04-arm, macos-latest, windows-latest]
+        os: ${{ fromJSON(needs.wheel_targets.outputs.os) }}
     steps:
       - uses: actions/checkout@v4
       - name: Build wheels
