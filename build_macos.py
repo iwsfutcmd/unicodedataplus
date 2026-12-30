@@ -22,20 +22,31 @@ RUNTIMES = (
 
 def build_wheel(work, sdist, target):
     runtime, arch = target
-    request = f"{runtime}-macos-{'aarch64' if arch == 'arm64' else arch}-none"
+    platform_key = "macos-aarch64-none" if arch == "arm64" else "macos-x86_64-none"
+    request = f"{runtime}-{platform_key}"
     folder = work / request
     folder.mkdir()
     python = folder / "venv/bin/python"
+    env = dict(os.environ, ARCHFLAGS=f"-arch {arch}")
 
     def run(*args):
-        subprocess.run(args, cwd=folder, check=True, env=dict(os.environ, ARCHFLAGS=f"-arch {arch}"))
+        subprocess.run(args, cwd=folder, check=True, env=env)
 
     print(f"Building {request}", flush=True)
-    run(*UV, "venv", "--managed-python", "--python", request, "venv")
+    # An unqualified venv request can select a cached free-threaded interpreter.
+    # Install first because uv's download catalog uses the unqualified name.
+    selector = request
+    if runtime.startswith("cpython-") and "+" not in runtime:
+        run(*UV, "python", "install", "--no-bin", request)
+        selector = f"{runtime}+gil-{platform_key}"
+    run(*UV, "venv", "--managed-python", "--python", selector, "venv")
     run(*UV, "build", "--no-build-logs", "--wheel", "--python", python, "--out-dir", "raw", sdist)
     raw, = (folder / "raw").glob("*.whl")
     run("uvx", "--from", "delocate", "delocate-wheel", "--require-archs", arch, "-w", "checked", raw)
     wheel, = (folder / "checked").glob(f"*-macosx_*_{arch}.whl")
+    abi = wheel.name.split("-")[-2]
+    if abi.endswith("t") != runtime.endswith("+freethreaded"):
+        raise RuntimeError(f"Unexpected ABI for {request}: {wheel.name}")
     run(*UV, "pip", "install", "--python", python, wheel, "pytest")
     run(python, "-I", "-m", "pytest", "-q", "-p", "no:cacheprovider", work / "source/tests")
     print(f"Passed {wheel.name}", flush=True)
@@ -67,6 +78,8 @@ def main():
         targets = [(runtime, arch) for runtime in runtimes for arch in ("arm64", "x86_64")]
         with ThreadPoolExecutor(max_workers=2) as pool:
             wheels = list(pool.map(lambda target: build_wheel(work, sdist, target), targets))
+        if len({wheel.name for wheel in wheels}) != len(targets):
+            raise RuntimeError("Duplicate wheel names in the macOS build")
         subprocess.run(["uvx", "twine", "check", "--strict", *wheels], check=True)
         if not args.quick:
             output = ROOT / "wheelhouse"
