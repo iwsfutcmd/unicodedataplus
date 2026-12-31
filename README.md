@@ -6,6 +6,9 @@ unicodedataplus
 
 Drop-in replacement for `unicodedata` with extensions for additional Unicode properties.
 
+Install with `python -m pip install unicodedataplus` on CPython or PyPy 3.10 or later.
+Building from source requires a C compiler and Python development headers.
+
 The package uses [Unicode 18.0.0](https://www.unicode.org/versions/Unicode18.0.0/) independently of the Python runtime. It backports CPython’s `iter_graphemes()`, `isxidstart()`, `isxidcontinue()` and `extended_pictographic()` functions.
 
 ```python
@@ -120,4 +123,13 @@ Package versions match Unicode releases. For example, `unicodedataplus==18.0.0` 
 
 Use `ucd_3_2_0` for CPython's legacy Unicode database API. The extra methods already available on this object, such as `script()`, `block()` and `total_strokes()`, use the current package data. Its two alias dictionaries also use current data. For example, a character added after 3.2 can have a script even when `ucd_3_2_0.category()` reports it as unassigned.
 
-Forked from https://github.com/mikekap/unicodedata2
+### Sources and licenses
+
+This [Apache-2.0](https://github.com/iwsfutcmd/unicodedataplus/blob/master/LICENSE)
+project was forked from [unicodedata2](https://github.com/mikekap/unicodedata2).
+It adapts [CPython](https://github.com/iwsfutcmd/unicodedataplus/blob/master/LICENSE.cpython)'s
+Unicode extension and table generator to support multiple Python versions and
+PyPy, expose additional properties, and incorporate Unihan numeric values.
+The generated tables use [Unicode data](https://www.unicode.org/license.txt).
+The distributions include the notices in `LICENSE`, `LICENSE.cpython` and
+`LICENSE.unicode`.

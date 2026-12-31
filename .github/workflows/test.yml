@@ -1,5 +1,13 @@
 name: Tests
-on: [push]
+on:
+  push:
+    branches: [master]
+    tags: ['**']
+  pull_request:
+
+permissions:
+  contents: read
+
 jobs:
   unicode_conformance:
     runs-on: ubuntu-latest
@@ -8,8 +16,11 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.14"
-      - name: Install the extension
-        run: python -m pip install .
+      - name: Build and install the source distribution
+        run: |
+          python -m pip install build
+          python -m build --sdist
+          python -m pip install dist/*.tar.gz
       - name: Fetch matching Unicode archives
         run: |
           version=$(python -c 'import unicodedataplus as u; print(u.unidata_version)')
@@ -22,56 +33,72 @@ jobs:
           UCD_ZIP: UCD.zip
           UNIHAN_ZIP: Unihan.zip
         run: python -m unittest -v
+      - uses: actions/upload-artifact@v4
+        with:
+          name: unicodedataplus-sdist
+          path: dist/*.tar.gz
+          if-no-files-found: error
+
+  wheel_targets:
+    runs-on: ubuntu-slim
+    outputs:
+      os: ${{ steps.targets.outputs.os }}
+    steps:
+      - id: targets
+        name: Select wheel runners
+        shell: bash
+        env:
+          MACOS_CI_RESUME_DATE: ${{ vars.MACOS_CI_RESUME_DATE || '2027-01-13' }}
+        run: |
+          # Temporary workaround for hosted Mac capacity. Keep the default matrix after expiry.
+          if [[ $(date -u +%F) < "$MACOS_CI_RESUME_DATE" ]]; then
+            echo "Build Mac wheels locally with build_macos.py until $MACOS_CI_RESUME_DATE UTC." >> "$GITHUB_STEP_SUMMARY"
+            echo 'os=["ubuntu-latest","ubuntu-24.04-arm","windows-latest"]' >> "$GITHUB_OUTPUT"
+          else
+            echo 'os=["ubuntu-latest","ubuntu-24.04-arm","macos-latest","windows-latest"]' >> "$GITHUB_OUTPUT"
+          fi
 
   build_and_test:
+    needs: wheel_targets
     runs-on: ${{ matrix.os }}
-    env:
-      CIBW_ARCHS: ${{ matrix.arch }}
     strategy:
+      fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
-        arch: [auto]
+        os: ${{ fromJSON(needs.wheel_targets.outputs.os) }}
     steps:
       - uses: actions/checkout@v4
       - name: Build wheels
         uses: pypa/cibuildwheel@v4.4.0
         env:
+          CIBW_ARCHS_MACOS: "arm64 x86_64"
           CIBW_TEST_REQUIRES: pytest
           CIBW_TEST_COMMAND: pytest {project}/tests
           CIBW_ENABLE: pypy
       - uses: actions/upload-artifact@v4
         with:
-          name: unicodedataplus-${{ matrix.os }}-${{ matrix.arch }}
-          path: ./wheelhouse/*.whl
+          name: unicodedataplus-${{ matrix.os }}
+          path: wheelhouse/*.whl
+          if-no-files-found: error
 
-  deploy:
-    if: github.ref_type == 'tag'
+  distributions:
     needs: [build_and_test, unicode_conformance]
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - name: Set up Python
-        uses: actions/setup-python@v5
+      - uses: actions/setup-python@v5
         with:
-          python-version: "3.x"
-      - name: Install dependencies
-        run: |
-          python -m pip install --upgrade pip
-          pip install --upgrade setuptools wheel twine
-      - name: Download artifacts from build jobs
-        uses: actions/download-artifact@v4
+          python-version: "3.14"
+      - uses: actions/download-artifact@v4
         with:
-          path: wheelhouse/
-      - name: Move wheels to dist/ directory
+          pattern: unicodedataplus-*
+          path: dist
+          merge-multiple: true
+      - name: Check distributions
         run: |
-          mkdir -p dist/
-          for wheel_dir in wheelhouse/unicodedataplus*/; do
-            mv "${wheel_dir}"/*.whl dist/
-          done
-      - name: Build and publish
+          python -m pip install twine
+          python -m twine check --strict dist/*.tar.gz dist/*.whl
+      - name: Publish to PyPI
+        if: github.event_name == 'push' && github.ref_type == 'tag'
         env:
           TWINE_USERNAME: __token__
           TWINE_PASSWORD: ${{ secrets.PYPI_PASSWORD }}
-        run: |
-          python setup.py sdist
-          twine upload dist/*
+        run: python -m twine upload dist/*

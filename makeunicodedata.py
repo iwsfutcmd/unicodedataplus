@@ -45,7 +45,7 @@ VERSION = "3.8"
 
 # The Unicode Database
 # --------------------
-# Update the package version in setup.py at the same time (see BUILDING.md).
+# Update the package version in pyproject.toml at the same time (see BUILDING.md).
 UNIDATA_VERSION = "18.0.0"
 UNICODE_DATA = "UnicodeData%s.txt"
 COMPOSITION_EXCLUSIONS = "CompositionExclusions%s.txt"
